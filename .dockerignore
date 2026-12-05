@@ -1,0 +1,10 @@
+# Build context for deploy/web.Dockerfile (repository root)
+node_modules
+dist
+backend
+.git
+.github
+.env
+.env.*
+!.env.example
+*.log

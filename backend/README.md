@@ -198,6 +198,10 @@ npx newman run postman/TaskNest.postman_collection.json -e postman/TaskNest.loca
 
 The collection is generated from `postman/build_collection.py`. Edit that file and run `python postman/build_collection.py` to regenerate it.
 
+## Deployment
+
+Docker images, Docker Compose (MySQL + API + Nginx) and a step-by-step guide are in [`../deploy/DEPLOYMENT.md`](../deploy/DEPLOYMENT.md).
+
 ## Performance
 
 Measured locally on 4 CPUs with MySQL 8 and the demo data (the load generator shared the same CPUs):

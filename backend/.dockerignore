@@ -1,0 +1,12 @@
+.venv
+.env
+.env.*
+!.env.example
+uploads
+tests
+postman
+.pytest_cache
+.coverage
+htmlcov
+**/__pycache__
+**/*.pyc

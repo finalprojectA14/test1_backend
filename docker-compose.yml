@@ -1,0 +1,68 @@
+# TaskNest full stack: MySQL + FastAPI + Nginx (React build).
+#
+#   cp .env.deploy.example .env       # then fill in the secrets
+#   docker compose up -d --build
+#
+# The site is then served on http://<host>:${HTTP_PORT:-8080}. Put HTTPS in front – see deploy/DEPLOYMENT.md.
+name: tasknest
+
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: tasknest
+      MYSQL_USER: tasknest
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    # No published port: the database is reachable only by the api service.
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:-production}
+      DATABASE_URL: mysql+pymysql://tasknest:${MYSQL_PASSWORD}@db:3306/tasknest?charset=utf8mb4
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-480}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      FRONTEND_URL: ${PUBLIC_URL:?Set PUBLIC_URL in .env}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-10}
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}
+      # Only Nginx can reach this container, so trust its X-Forwarded-For (needed for per-IP rate limits).
+      FORWARDED_ALLOW_IPS: "*"
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+    volumes:
+      - uploads:/app/uploads
+    # No published port: traffic arrives through the web service at /api.
+
+  web:
+    build:
+      context: .
+      dockerfile: deploy/web.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+
+volumes:
+  db-data:
+  uploads:

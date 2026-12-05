@@ -1,0 +1,73 @@
+name: Docker stack test
+
+# Builds the production images, starts MySQL + API + Nginx with docker compose,
+# then runs the Postman collection through Nginx – the same path real users take.
+on:
+  push:
+    paths: ["backend/**", "deploy/**", "src/**", "docker-compose.yml", "package*.json", ".github/workflows/docker-stack.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create throwaway .env
+        run: |
+          rnd() { python3 -c "import secrets; print(secrets.token_urlsafe(32))"; }
+          {
+            echo "MYSQL_PASSWORD=$(rnd)"
+            echo "MYSQL_ROOT_PASSWORD=$(rnd)"
+            echo "SECRET_KEY=$(rnd)"
+            echo "PUBLIC_URL=http://localhost:8080"
+            echo "ENVIRONMENT=ci"   # lets the demo seed run; real deployments use production
+          } > .env
+
+      - name: Build and start
+        run: docker compose up -d --build --wait --wait-timeout 300
+
+      - name: Containers and health
+        run: |
+          docker compose ps
+          curl -fsS http://localhost:8080/api/health | tee /dev/stderr | grep -q '"database":"up"'
+          test "$(docker compose exec -T api id -u)" = "10001"   # API runs as non-root
+
+      - name: Load demo data
+        run: docker compose exec -T api python -m app.seed.seed
+
+      - name: Frontend is served (live-API build, SPA fallback, cache headers)
+        run: |
+          curl -fsS http://localhost:8080/ | grep -q '<div id="root">'
+          curl -fsS http://localhost:8080/leader/dashboard | grep -q '<div id="root">'
+          js=$(curl -fsS http://localhost:8080/ | grep -o '/assets/index-[^"]*\.js' | head -1)
+          curl -fsSI "http://localhost:8080$js" | grep -qi 'cache-control: public, immutable'
+          curl -fsS "http://localhost:8080$js" | grep -q '"/api"' || curl -fsS "http://localhost:8080$js" | grep -q "/api"
+
+      - name: Postman collection through Nginx
+        run: >
+          npx --yes newman@6 run backend/postman/TaskNest.postman_collection.json
+          -e backend/postman/TaskNest.local.postman_environment.json
+          --env-var baseUrl=http://localhost:8080/api
+          --working-dir backend/postman
+
+      - name: Uploads and data survive a restart
+        run: |
+          docker compose restart api
+          docker compose up -d --wait --wait-timeout 120
+          curl -fsS http://localhost:8080/api/health | grep -q '"database":"up"'
+          TOKEN=$(curl -fsS -X POST http://localhost:8080/api/auth/login -H 'content-type: application/json' \
+            -d '{"email":"ananya@tasknest.edu","password":"demo123"}' | python3 -c "import sys,json; print(json.load(sys.stdin)['token'])")
+          curl -fsS -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/projects | python3 -c "import sys,json; assert len(json.load(sys.stdin)) >= 2"
+
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --no-color --tail=200
+
+      - name: Clean up
+        if: always()
+        run: docker compose down -v

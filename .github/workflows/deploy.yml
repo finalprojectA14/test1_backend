@@ -28,6 +28,9 @@ jobs:
         run: npm run build
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
+          # Optional repository variable (Settings → Secrets and variables → Actions → Variables).
+          # Unset = demo mode (current behaviour). Set to a hosted API, e.g. https://api.example.edu/api
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
       # Single-page app fallback: GitHub Pages serves 404.html for unknown paths,
       # so refreshing /student/tasks still loads the app.
       - run: cp dist/index.html dist/404.html
