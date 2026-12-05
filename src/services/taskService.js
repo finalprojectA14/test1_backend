@@ -1,4 +1,4 @@
-import api, { request, ServiceError } from './api';
+import api, { request, ServiceError, downloadFile } from './api';
 import { mockDb } from './mockDb';
 import { uid } from '../utils/helpers';
 import { unmetDependencies } from '../utils/progress';
@@ -203,6 +203,11 @@ export const taskService = {
         return t;
       },
     });
+  },
+
+  /** Live API only: evidence files are stored on the server (demo mode keeps metadata only). */
+  downloadEvidence(taskId, evidence) {
+    return downloadFile(`/tasks/${taskId}/evidence/${evidence.id}/file`, evidence.name);
   },
 
   removeEvidence(taskId, evidenceId, actorId) {

@@ -55,6 +55,19 @@ export async function request({ api: apiCall, mock }) {
   return result === undefined ? result : structuredClone(result);
 }
 
+/** Download a protected file (sends the bearer token) and save it with the given name. */
+export async function downloadFile(url, filename) {
+  const res = await api.get(url, { responseType: 'blob' });
+  const href = URL.createObjectURL(res.data);
+  const a = document.createElement('a');
+  a.href = href;
+  a.download = filename || 'download';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(href), 1000);
+}
+
 export class ServiceError extends Error {
   constructor(message, status = 400) {
     super(message);

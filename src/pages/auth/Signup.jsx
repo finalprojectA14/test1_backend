@@ -4,12 +4,15 @@ import { useAuth } from '../../hooks/useAuth';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { validateSignup } from '../../utils/validation';
 import { Field } from '../../components/common/Field';
+import { isApiEnabled } from '../../services/api';
 
 const ROLES = [
   { value: 'student', label: 'Student', icon: 'bi-person' },
   { value: 'leader', label: 'Team Leader', icon: 'bi-star' },
   { value: 'faculty', label: 'Faculty', icon: 'bi-mortarboard' },
 ];
+// With a real backend, faculty accounts are created by an administrator (backend/app/scripts/create_user.py).
+const SIGNUP_ROLES = isApiEnabled ? ROLES.filter((r) => r.value !== 'faculty') : ROLES;
 
 const strength = (pw = '') => {
   let s = 0;
@@ -58,13 +61,14 @@ export default function Signup() {
         <div className="mb-3">
           <span className="form-label d-block">I am a</span>
           <div className="tn-role-options" role="radiogroup" aria-label="Role">
-            {ROLES.map((r) => (
+            {SIGNUP_ROLES.map((r) => (
               <button key={r.value} type="button" role="radio" aria-checked={v.role === r.value} className={`tn-role-option ${v.role === r.value ? 'active' : ''}`} onClick={() => set('role', r.value)}>
                 <i className={`bi ${r.icon}`} aria-hidden="true" />{r.label}
               </button>
             ))}
           </div>
           {errors.role && <div className="invalid-feedback d-block">{errors.role}</div>}
+          {isApiEnabled && <div className="form-text">Faculty accounts are created by your institution's administrator.</div>}
         </div>
         <Field label="Full name" htmlFor="su-name" error={errors.name}>
           <input id="su-name" autoComplete="name" className={`form-control ${errors.name ? 'is-invalid' : ''}`} value={v.name} onChange={(e) => set('name', e.target.value)} />

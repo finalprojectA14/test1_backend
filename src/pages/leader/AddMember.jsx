@@ -11,6 +11,7 @@ import { Person } from '../../components/common/Avatar';
 import { EmptyState } from '../../components/common/EmptyState';
 import { MEMBER_ROLES } from '../../utils/constants';
 import { validateMember } from '../../utils/validation';
+import { isApiEnabled } from '../../services/api';
 
 export default function AddMember() {
   const { users, actions } = useData();
@@ -97,7 +98,7 @@ export default function AddMember() {
                   <div className="col-md-6"><Field label="Full name" htmlFor="am-name" error={errors.name} className=""><input id="am-name" className={`form-control ${errors.name ? 'is-invalid' : ''}`} value={v.name} onChange={(e) => set('name', e.target.value)} /></Field></div>
                   <div className="col-md-6"><Field label="College email" htmlFor="am-email" error={errors.email} className=""><input id="am-email" type="email" className={`form-control ${errors.email ? 'is-invalid' : ''}`} value={v.email} onChange={(e) => set('email', e.target.value)} /></Field></div>
                   <div className="col-md-6"><Field label="Department" htmlFor="am-dept" optional className=""><input id="am-dept" className="form-control" value={v.department} onChange={(e) => set('department', e.target.value)} /></Field></div>
-                  <div className="col-12"><div className="tn-callout info"><i className="bi bi-info-circle" />Demo mode creates the account immediately with the password <code>demo123</code>. With a backend, an invitation email would be sent instead.</div></div>
+                  <div className="col-12"><div className="tn-callout info"><i className="bi bi-info-circle" />{isApiEnabled ? <>An account is created for the student. They set their password with <strong>Forgot password</strong> on the sign-in page.</> : <>Demo mode creates the account immediately with the password <code>demo123</code>. With a backend, an invitation email would be sent instead.</>}</div></div>
                 </div>
               )}
 

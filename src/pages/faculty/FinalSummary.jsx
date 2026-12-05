@@ -16,6 +16,9 @@ import { ContributionFormula } from '../../components/progress/ContributionFormu
 import { ProjectPicker } from '../../components/progress/ProjectPicker';
 import { taskStats, teamContribution } from '../../utils/progress';
 import { formatDate, pct } from '../../utils/helpers';
+import { isApiEnabled } from '../../services/api';
+import { progressService } from '../../services/progressService';
+import { useToast } from '../../hooks/useToast';
 
 const SERIES = ['var(--tn-series-1)', 'var(--tn-series-2)', 'var(--tn-series-3)', 'var(--tn-series-4)', 'var(--tn-series-5)', '#008a17', '#6a4ce2', '#ec4647'];
 
@@ -55,6 +58,7 @@ export default function FinalSummary() {
         actions={(
           <>
             <ProjectPicker projects={projects} value={project.id} onChange={(id) => navigate(`/faculty/final-summary/${id}`)} />
+            {isApiEnabled && <CsvButton projectId={project.id} />}
             <button type="button" className="btn btn-primary" onClick={() => window.print()}><i className="bi bi-printer" /> Print / save as PDF</button>
           </>
         )}
@@ -140,4 +144,10 @@ export default function FinalSummary() {
       </Card>
     </>
   );
+}
+
+function CsvButton({ projectId }) {
+  const toast = useToast();
+  const download = () => progressService.downloadContributionCsv(projectId).catch((err) => toast.error(err.message || 'The report could not be downloaded.'));
+  return <button type="button" className="btn btn-outline-primary" onClick={download}><i className="bi bi-filetype-csv" /> Download CSV</button>;
 }

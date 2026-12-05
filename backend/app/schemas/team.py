@@ -1,0 +1,54 @@
+from typing import Literal
+
+from pydantic import EmailStr, Field, model_validator
+
+from app.schemas.common import CamelModel, UTCDateTime
+
+
+class TeamMemberOut(CamelModel):
+    user_id: str
+    role: str
+    joined_at: UTCDateTime | None = None
+
+
+class TeamOut(CamelModel):
+    id: str
+    name: str
+    description: str = ""
+    leader_id: str
+    faculty_id: str
+    members: list[TeamMemberOut]
+    created_at: UTCDateTime | None = None
+
+
+class TeamCreate(CamelModel):
+    name: str = Field(min_length=3, max_length=80)
+    description: str = Field(default="", max_length=300)
+    faculty_id: str
+
+
+class TeamUpdate(CamelModel):
+    name: str | None = Field(default=None, min_length=3, max_length=80)
+    description: str | None = Field(default=None, max_length=300)
+    faculty_id: str | None = None
+
+
+class MemberAdd(CamelModel):
+    mode: Literal["existing", "new"] = "existing"
+    user_id: str | None = None
+    name: str | None = Field(default=None, max_length=120)
+    email: EmailStr | None = None
+    department: str = Field(default="", max_length=120)
+    role: str = Field(min_length=2, max_length=60)
+
+    @model_validator(mode="after")
+    def _check_mode(self):
+        if self.mode == "existing" and not self.user_id:
+            raise ValueError("Choose a student to add")
+        if self.mode == "new" and (not self.name or len(self.name.strip()) < 3 or not self.email):
+            raise ValueError("Enter the student's full name and email")
+        return self
+
+
+class MemberRoleUpdate(CamelModel):
+    role: str = Field(min_length=2, max_length=60)

@@ -2,6 +2,7 @@ import { NavLink, Link } from 'react-router-dom';
 import { NAV } from '../../routes/navConfig';
 import { ROLE_LABELS } from '../../utils/constants';
 import logo from '../../assets/logo.svg';
+import { isApiEnabled } from '../../services/api';
 
 export function Sidebar({ role, badges = {}, onNavigate }) {
   const groups = NAV[role] || [];
@@ -37,8 +38,8 @@ export function Sidebar({ role, badges = {}, onNavigate }) {
         ))}
       </nav>
       <div className="tn-sidebar-footer">
-        <i className="bi bi-shield-exclamation" aria-hidden="true" />
-        <span className="tn-footer-text">Demo mode · data stays in this browser</span>
+        <i className={`bi ${isApiEnabled ? 'bi-shield-check' : 'bi-shield-exclamation'}`} aria-hidden="true" />
+        <span className="tn-footer-text">{isApiEnabled ? 'Connected to the TaskNest server' : 'Demo mode · data stays in this browser'}</span>
       </div>
     </aside>
   );

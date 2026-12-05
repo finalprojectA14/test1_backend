@@ -8,6 +8,7 @@ import { validateProfile } from '../../utils/validation';
 import { ROLE_LABELS } from '../../utils/constants';
 import { formatDate } from '../../utils/helpers';
 import { taskStats } from '../../utils/progress';
+import { isApiEnabled } from '../../services/api';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Card } from '../../components/common/Card';
 import { Avatar } from '../../components/common/Avatar';
@@ -130,7 +131,7 @@ export default function Profile() {
             </Card>
           )}
           {tab === 'security' && (
-            <Card title="Change password" subtitle="Demo mode stores passwords in this browser only.">
+            <Card title="Change password" subtitle={isApiEnabled ? 'Use at least 6 characters with letters and numbers.' : 'Demo mode stores passwords in this browser only.'}>
               <form onSubmit={changePassword} noValidate style={{ maxWidth: 420 }}>
                 <Field label="Current password" htmlFor="pw-cur" error={pwErrors.current}><input id="pw-cur" type="password" autoComplete="current-password" className={`form-control ${pwErrors.current ? 'is-invalid' : ''}`} value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} /></Field>
                 <Field label="New password" htmlFor="pw-new" error={pwErrors.next}><input id="pw-new" type="password" autoComplete="new-password" className={`form-control ${pwErrors.next ? 'is-invalid' : ''}`} value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} /></Field>

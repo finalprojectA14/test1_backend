@@ -3,7 +3,7 @@
  * Demo mode computes everything in the browser from tasks (see utils/progress.js).
  * With a backend these map to report endpoints so heavy aggregation can move server-side.
  */
-import api, { request } from './api';
+import api, { request, downloadFile } from './api';
 import { mockDb } from './mockDb';
 import { taskStats, teamContribution, memberMetrics } from '../utils/progress';
 
@@ -26,6 +26,11 @@ export const progressService = {
         return teamContribution(team.members.map((m) => m.userId), projectTasks(projectId), mockDb.all('activities'), mockDb.all('tasks'));
       },
     });
+  },
+
+  /** Live API only: server-generated CSV of the contribution table. */
+  downloadContributionCsv(projectId) {
+    return downloadFile(`/reports/projects/${projectId}/contribution.csv`, `contribution-${projectId}.csv`);
   },
 
   getMemberProgress(userId) {

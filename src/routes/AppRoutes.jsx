@@ -10,6 +10,7 @@ import { Loader } from '../components/common/Loader';
 const Login = lazy(() => import('../pages/auth/Login'));
 const Signup = lazy(() => import('../pages/auth/Signup'));
 const ForgotPassword = lazy(() => import('../pages/auth/ForgotPassword'));
+const ResetPassword = lazy(() => import('../pages/auth/ResetPassword'));
 // Shared
 const TaskDetails = lazy(() => import('../pages/shared/TaskDetails'));
 const ProjectDetails = lazy(() => import('../pages/shared/ProjectDetails'));
@@ -66,6 +67,7 @@ export default function AppRoutes() {
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
           </Route>
         </Route>
 

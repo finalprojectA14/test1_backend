@@ -1,0 +1,3125 @@
+{
+ "version": 1,
+ "users": [
+  {
+   "id": "u1",
+   "name": "Aarav Sharma",
+   "email": "aarav@tasknest.edu",
+   "role": "student",
+   "department": "Computer Science",
+   "rollNo": "CS21-014",
+   "phone": "+91 98450 11201",
+   "bio": "Front-end enthusiast. Loves maps, React and clean UI.",
+   "skills": [
+    "React",
+    "JavaScript",
+    "Figma"
+   ],
+   "joinedAt": "2026-08-07T17:00:09.134Z"
+  },
+  {
+   "id": "u2",
+   "name": "Priya Nair",
+   "email": "priya@tasknest.edu",
+   "role": "student",
+   "department": "Computer Science",
+   "rollNo": "CS21-037",
+   "phone": "+91 98450 11202",
+   "bio": "UI/UX designer focused on accessible interfaces.",
+   "skills": [
+    "Figma",
+    "Accessibility",
+    "CSS"
+   ],
+   "joinedAt": "2026-08-07T17:00:09.135Z"
+  },
+  {
+   "id": "u3",
+   "name": "Rahul Verma",
+   "email": "rahul@tasknest.edu",
+   "role": "student",
+   "department": "Computer Science",
+   "rollNo": "CS21-052",
+   "phone": "+91 98450 11203",
+   "bio": "Backend and algorithms. Graph theory fan.",
+   "skills": [
+    "Java",
+    "Spring Boot",
+    "SQL"
+   ],
+   "joinedAt": "2026-08-07T17:00:09.135Z"
+  },
+  {
+   "id": "u4",
+   "name": "Sneha Patel",
+   "email": "sneha@tasknest.edu",
+   "role": "student",
+   "department": "Computer Science",
+   "rollNo": "CS21-061",
+   "phone": "+91 98450 11204",
+   "bio": "QA and test automation.",
+   "skills": [
+    "Selenium",
+    "Jest",
+    "Documentation"
+   ],
+   "joinedAt": "2026-08-07T17:00:09.135Z"
+  },
+  {
+   "id": "u5",
+   "name": "Karan Mehta",
+   "email": "karan@tasknest.edu",
+   "role": "student",
+   "department": "Information Technology",
+   "rollNo": "IT21-008",
+   "phone": "+91 98450 11205",
+   "bio": "Machine learning and NLP.",
+   "skills": [
+    "Python",
+    "spaCy",
+    "scikit-learn"
+   ],
+   "joinedAt": "2026-08-07T17:00:09.135Z"
+  },
+  {
+   "id": "u6",
+   "name": "Meera Joshi",
+   "email": "meera@tasknest.edu",
+   "role": "student",
+   "department": "Information Technology",
+   "rollNo": "IT21-019",
+   "phone": "+91 98450 11206",
+   "bio": "APIs, databases and DevOps.",
+   "skills": [
+    "Node.js",
+    "PostgreSQL",
+    "Docker"
+   ],
+   "joinedAt": "2026-08-07T17:00:09.135Z"
+  },
+  {
+   "id": "u7",
+   "name": "Arjun Reddy",
+   "email": "arjun@tasknest.edu",
+   "role": "student",
+   "department": "Information Technology",
+   "rollNo": "IT21-033",
+   "phone": "+91 98450 11207",
+   "bio": "Dashboards and data visualisation.",
+   "skills": [
+    "React",
+    "D3",
+    "Bootstrap"
+   ],
+   "joinedAt": "2026-08-07T17:00:09.135Z"
+  },
+  {
+   "id": "u8",
+   "name": "Divya Krishnan",
+   "email": "divya@tasknest.edu",
+   "role": "student",
+   "department": "Computer Science",
+   "rollNo": "CS21-071",
+   "phone": "+91 98450 11208",
+   "bio": "Databases and system design.",
+   "skills": [
+    "MySQL",
+    "PHP",
+    "Laravel"
+   ],
+   "joinedAt": "2026-08-07T17:00:09.135Z"
+  },
+  {
+   "id": "u9",
+   "name": "Nikhil Das",
+   "email": "nikhil@tasknest.edu",
+   "role": "student",
+   "department": "Computer Science",
+   "rollNo": "CS21-080",
+   "phone": "+91 98450 11209",
+   "bio": "Web developer.",
+   "skills": [
+    "HTML",
+    "CSS",
+    "Vue"
+   ],
+   "joinedAt": "2026-08-07T17:00:09.135Z"
+  },
+  {
+   "id": "u15",
+   "name": "Ishaan Gupta",
+   "email": "ishaan@tasknest.edu",
+   "role": "student",
+   "department": "Computer Science",
+   "rollNo": "CS21-090",
+   "phone": "",
+   "bio": "Looking for a project team.",
+   "skills": [
+    "Python",
+    "Flutter"
+   ],
+   "joinedAt": "2026-08-07T17:00:09.135Z"
+  },
+  {
+   "id": "u16",
+   "name": "Tanvi Kulkarni",
+   "email": "tanvi@tasknest.edu",
+   "role": "student",
+   "department": "Electronics",
+   "rollNo": "EC21-012",
+   "phone": "",
+   "bio": "Embedded systems and IoT.",
+   "skills": [
+    "Arduino",
+    "C",
+    "PCB design"
+   ],
+   "joinedAt": "2026-08-07T17:00:09.135Z"
+  },
+  {
+   "id": "u10",
+   "name": "Ananya Iyer",
+   "email": "ananya@tasknest.edu",
+   "role": "leader",
+   "department": "Computer Science",
+   "rollNo": "CS21-003",
+   "phone": "+91 98450 11210",
+   "bio": "Team leader for Team Alpha. Product thinking and planning.",
+   "skills": [
+    "Project Planning",
+    "React",
+    "Documentation"
+   ],
+   "joinedAt": "2026-08-07T17:00:09.135Z"
+  },
+  {
+   "id": "u11",
+   "name": "Vikram Singh",
+   "email": "vikram@tasknest.edu",
+   "role": "leader",
+   "department": "Information Technology",
+   "rollNo": "IT21-002",
+   "phone": "+91 98450 11211",
+   "bio": "Leads Team Beta. Research and ML.",
+   "skills": [
+    "Research",
+    "Python",
+    "LaTeX"
+   ],
+   "joinedAt": "2026-08-07T17:00:09.135Z"
+  },
+  {
+   "id": "u12",
+   "name": "Rohan Kapoor",
+   "email": "rohan@tasknest.edu",
+   "role": "leader",
+   "department": "Computer Science",
+   "rollNo": "CS21-005",
+   "phone": "+91 98450 11212",
+   "bio": "Leads Team Delta.",
+   "skills": [
+    "PHP",
+    "MySQL"
+   ],
+   "joinedAt": "2026-08-07T17:00:09.135Z"
+  },
+  {
+   "id": "u13",
+   "name": "Dr. Kavitha Rao",
+   "email": "kavitha.rao@tasknest.edu",
+   "role": "faculty",
+   "department": "Computer Science",
+   "designation": "Associate Professor",
+   "phone": "+91 80 2345 6789",
+   "bio": "Guides final-year projects in software engineering and AI.",
+   "skills": [
+    "Software Engineering",
+    "AI"
+   ],
+   "joinedAt": "2026-08-07T17:00:09.135Z"
+  },
+  {
+   "id": "u14",
+   "name": "Prof. Suresh Menon",
+   "email": "suresh.menon@tasknest.edu",
+   "role": "faculty",
+   "department": "Computer Science",
+   "designation": "Assistant Professor",
+   "phone": "+91 80 2345 6790",
+   "bio": "Database systems and web technologies.",
+   "skills": [
+    "Databases",
+    "Web"
+   ],
+   "joinedAt": "2026-08-07T17:00:09.135Z"
+  }
+ ],
+ "teams": [
+  {
+   "id": "t1",
+   "name": "Team Alpha",
+   "description": "Final-year CSE team building campus-focused mobile solutions.",
+   "leaderId": "u10",
+   "facultyId": "u13",
+   "members": [
+    {
+     "userId": "u10",
+     "role": "Team Leader",
+     "joinedAt": "2026-05-09T17:00:09.135Z"
+    },
+    {
+     "userId": "u1",
+     "role": "Frontend Developer",
+     "joinedAt": "2026-05-09T17:00:09.135Z"
+    },
+    {
+     "userId": "u2",
+     "role": "UI/UX Designer",
+     "joinedAt": "2026-05-09T17:00:09.135Z"
+    },
+    {
+     "userId": "u3",
+     "role": "Backend Developer",
+     "joinedAt": "2026-05-09T17:00:09.135Z"
+    },
+    {
+     "userId": "u4",
+     "role": "Tester / QA",
+     "joinedAt": "2026-05-19T17:00:09.135Z"
+    }
+   ],
+   "createdAt": "2026-05-09T17:00:09.135Z"
+  },
+  {
+   "id": "t2",
+   "name": "Team Beta",
+   "description": "IT team exploring applied NLP for recruitment.",
+   "leaderId": "u11",
+   "facultyId": "u13",
+   "members": [
+    {
+     "userId": "u11",
+     "role": "Team Leader",
+     "joinedAt": "2026-10-11T17:00:09.135Z"
+    },
+    {
+     "userId": "u5",
+     "role": "ML Engineer",
+     "joinedAt": "2026-10-11T17:00:09.135Z"
+    },
+    {
+     "userId": "u6",
+     "role": "Backend Developer",
+     "joinedAt": "2026-10-11T17:00:09.135Z"
+    },
+    {
+     "userId": "u7",
+     "role": "Frontend Developer",
+     "joinedAt": "2026-10-12T17:00:09.135Z"
+    }
+   ],
+   "createdAt": "2026-10-11T17:00:09.135Z"
+  },
+  {
+   "id": "t3",
+   "name": "Team Delta",
+   "description": "Library digitisation project team.",
+   "leaderId": "u12",
+   "facultyId": "u14",
+   "members": [
+    {
+     "userId": "u12",
+     "role": "Team Leader",
+     "joinedAt": "2026-09-11T17:00:09.135Z"
+    },
+    {
+     "userId": "u8",
+     "role": "Backend Developer",
+     "joinedAt": "2026-09-11T17:00:09.135Z"
+    },
+    {
+     "userId": "u9",
+     "role": "Frontend Developer",
+     "joinedAt": "2026-09-11T17:00:09.135Z"
+    }
+   ],
+   "createdAt": "2026-09-11T17:00:09.135Z"
+  }
+ ],
+ "projects": [
+  {
+   "id": "p1",
+   "title": "Smart Campus Navigation App",
+   "description": "A mobile-first web app that helps students and visitors find classrooms, labs, offices and events on campus with indoor routes, live notices and accessibility-friendly paths.",
+   "teamId": "t1",
+   "category": "Mobile Application",
+   "status": "Active",
+   "startDate": "2026-10-06",
+   "endDate": "2027-01-19",
+   "techStack": [
+    "React",
+    "Spring Boot",
+    "PostgreSQL",
+    "Leaflet"
+   ],
+   "objectives": [
+    "Interactive campus map with search",
+    "Indoor route-finding between buildings",
+    "Event and notice board",
+    "Accessible routes for wheelchair users"
+   ],
+   "createdBy": "u10",
+   "createdAt": "2026-10-06T17:00:09.135Z"
+  },
+  {
+   "id": "p2",
+   "title": "AI Resume Screening System",
+   "description": "An NLP-powered tool that parses resumes, extracts skills and ranks candidates against a job description, with a recruiter dashboard and a bias evaluation report.",
+   "teamId": "t2",
+   "category": "Machine Learning / AI",
+   "status": "Active",
+   "startDate": "2026-10-16",
+   "endDate": "2027-01-04",
+   "techStack": [
+    "Python",
+    "spaCy",
+    "FastAPI",
+    "React"
+   ],
+   "objectives": [
+    "Resume parsing",
+    "Skill extraction",
+    "Candidate ranking",
+    "Fairness evaluation"
+   ],
+   "createdBy": "u11",
+   "createdAt": "2026-10-16T17:00:09.135Z"
+  },
+  {
+   "id": "p3",
+   "title": "IoT Smart Irrigation System",
+   "description": "Soil-moisture sensors and a microcontroller that water campus gardens automatically, with a web dashboard for moisture history and water usage. Completed in the previous semester.",
+   "teamId": "t1",
+   "category": "Internet of Things",
+   "status": "Completed",
+   "startDate": "2026-05-19",
+   "endDate": "2026-08-27",
+   "techStack": [
+    "Arduino",
+    "MQTT",
+    "Node-RED",
+    "Chart.js"
+   ],
+   "objectives": [
+    "Sensor network",
+    "Automatic watering",
+    "Usage dashboard"
+   ],
+   "createdBy": "u10",
+   "createdAt": "2026-05-19T17:00:09.135Z",
+   "completedAt": "2026-08-26T17:00:09.135Z"
+  },
+  {
+   "id": "p4",
+   "title": "E-Library Management Portal",
+   "description": "A portal for the department library covering catalogue search, issue and return, fines and e-book access for students and staff.",
+   "teamId": "t3",
+   "category": "Web Application",
+   "status": "Active",
+   "startDate": "2026-09-16",
+   "endDate": "2026-12-15",
+   "techStack": [
+    "Laravel",
+    "MySQL",
+    "Vue"
+   ],
+   "objectives": [
+    "Catalogue search",
+    "Issue / return workflow",
+    "Fine calculation",
+    "E-book reader"
+   ],
+   "createdBy": "u12",
+   "createdAt": "2026-09-16T17:00:09.135Z"
+  }
+ ],
+ "tasks": [
+  {
+   "description": "Interview 20 students and 3 staff members, list functional and non-functional requirements and write the SRS.",
+   "priority": "High",
+   "dependencies": [],
+   "subtasks": [
+    {
+     "id": "s1",
+     "title": "Prepare interview questionnaire",
+     "done": true
+    },
+    {
+     "id": "s2",
+     "title": "Conduct interviews",
+     "done": true
+    },
+    {
+     "id": "s3",
+     "title": "Write SRS draft",
+     "done": true
+    },
+    {
+     "id": "s4",
+     "title": "Guide review",
+     "done": true
+    }
+   ],
+   "evidence": [
+    {
+     "id": "e1",
+     "name": "SRS_SmartCampus_v1.2.pdf",
+     "size": 245000,
+     "type": "application/pdf",
+     "note": "",
+     "link": "",
+     "uploadedBy": "u10",
+     "uploadedAt": "2026-10-15T14:00:09.135Z",
+     "reviewStatus": "Approved",
+     "reviewComment": "Well-structured requirements. Good use cases.",
+     "reviewedBy": "u13"
+    }
+   ],
+   "comments": [
+    {
+     "id": "c1",
+     "userId": "u13",
+     "text": "Please add non-functional requirements for offline use.",
+     "createdAt": "2026-10-13T15:00:09.135Z"
+    },
+    {
+     "id": "c2",
+     "userId": "u10",
+     "text": "Added in v1.2, section 4.3.",
+     "createdAt": "2026-10-14T15:00:09.135Z"
+    }
+   ],
+   "createdAt": "2026-10-06T17:00:09.135Z",
+   "updatedAt": "2026-12-03T17:00:09.135Z",
+   "completedAt": "2026-10-15T17:00:09.135Z",
+   "id": "k1",
+   "projectId": "p1",
+   "title": "Requirement analysis & SRS document",
+   "assigneeId": "u10",
+   "createdBy": "u10",
+   "deadline": "2026-10-16",
+   "status": "Completed",
+   "completedDaysAgo": 51,
+   "createdDaysAgo": -60
+  },
+  {
+   "description": "Low- and high-fidelity wireframes for all screens and a shared component library in Figma.",
+   "priority": "High",
+   "dependencies": [
+    "k1"
+   ],
+   "subtasks": [
+    {
+     "id": "s5",
+     "title": "Low-fidelity wireframes",
+     "done": true
+    },
+    {
+     "id": "s6",
+     "title": "Colour & type tokens",
+     "done": true
+    },
+    {
+     "id": "s7",
+     "title": "High-fidelity mockups",
+     "done": true
+    }
+   ],
+   "evidence": [
+    {
+     "id": "e2",
+     "name": "Figma_Wireframes_Export.png",
+     "size": 1840000,
+     "type": "image/png",
+     "note": "",
+     "link": "https://figma.com/file/demo",
+     "uploadedBy": "u2",
+     "uploadedAt": "2026-10-25T14:00:09.135Z",
+     "reviewStatus": "Approved",
+     "reviewComment": "",
+     "reviewedBy": "u13"
+    }
+   ],
+   "comments": [
+    {
+     "id": "c3",
+     "userId": "u1",
+     "text": "Can we increase tap-target size on the map controls?",
+     "createdAt": "2026-10-24T15:00:09.135Z"
+    },
+    {
+     "id": "c4",
+     "userId": "u2",
+     "text": "Done – 48px minimum now.",
+     "createdAt": "2026-10-25T15:00:09.135Z"
+    }
+   ],
+   "createdAt": "2026-10-26T17:00:09.135Z",
+   "updatedAt": "2026-12-03T17:00:09.135Z",
+   "completedAt": "2026-10-25T17:00:09.135Z",
+   "id": "k2",
+   "projectId": "p1",
+   "title": "UI wireframes & design system",
+   "assigneeId": "u2",
+   "createdBy": "u10",
+   "deadline": "2026-10-26",
+   "status": "Completed",
+   "completedDaysAgo": 41
+  },
+  {
+   "description": "ER diagram and normalised schema for buildings, rooms, paths, events and users.",
+   "priority": "High",
+   "dependencies": [
+    "k1"
+   ],
+   "subtasks": [
+    {
+     "id": "s8",
+     "title": "ER diagram",
+     "done": true
+    },
+    {
+     "id": "s9",
+     "title": "Normalise to 3NF",
+     "done": true
+    },
+    {
+     "id": "s10",
+     "title": "Seed data scripts",
+     "done": true
+    }
+   ],
+   "evidence": [
+    {
+     "id": "e3",
+     "name": "ER_Diagram_v2.pdf",
+     "size": 245000,
+     "type": "application/pdf",
+     "note": "",
+     "link": "",
+     "uploadedBy": "u3",
+     "uploadedAt": "2026-10-30T14:00:09.135Z",
+     "reviewStatus": "Approved",
+     "reviewComment": "",
+     "reviewedBy": "u13"
+    }
+   ],
+   "comments": [],
+   "createdAt": "2026-10-26T17:00:09.135Z",
+   "updatedAt": "2026-12-03T17:00:09.135Z",
+   "completedAt": "2026-10-30T17:00:09.135Z",
+   "id": "k3",
+   "projectId": "p1",
+   "title": "Database schema design",
+   "assigneeId": "u3",
+   "createdBy": "u10",
+   "deadline": "2026-10-31",
+   "status": "Completed",
+   "completedDaysAgo": 36
+  },
+  {
+   "description": "Login, signup and role handling with JWT on the backend.",
+   "priority": "Critical",
+   "dependencies": [
+    "k3"
+   ],
+   "subtasks": [
+    {
+     "id": "s11",
+     "title": "Signup & login endpoints",
+     "done": true
+    },
+    {
+     "id": "s12",
+     "title": "JWT middleware",
+     "done": true
+    },
+    {
+     "id": "s13",
+     "title": "Password reset flow",
+     "done": true
+    }
+   ],
+   "evidence": [
+    {
+     "id": "e4",
+     "name": "auth-module-demo.mp4",
+     "size": 8200000,
+     "type": "video/mp4",
+     "note": "",
+     "link": "",
+     "uploadedBy": "u3",
+     "uploadedAt": "2026-11-14T14:00:09.135Z",
+     "reviewStatus": "Needs Revision",
+     "reviewComment": "Please show the password reset email in the demo.",
+     "reviewedBy": "u13"
+    }
+   ],
+   "comments": [
+    {
+     "id": "c5",
+     "userId": "u4",
+     "text": "All 14 auth test cases pass.",
+     "createdAt": "2026-11-15T15:00:09.135Z"
+    }
+   ],
+   "createdAt": "2026-10-26T17:00:09.135Z",
+   "updatedAt": "2026-12-03T17:00:09.135Z",
+   "completedAt": "2026-11-14T17:00:09.135Z",
+   "id": "k4",
+   "projectId": "p1",
+   "title": "User authentication module",
+   "assigneeId": "u3",
+   "createdBy": "u10",
+   "deadline": "2026-11-15",
+   "status": "Completed",
+   "completedDaysAgo": 21
+  },
+  {
+   "description": "Integrate the interactive map, building markers, search and zoom-to-building.",
+   "priority": "Critical",
+   "dependencies": [
+    "k2"
+   ],
+   "subtasks": [
+    {
+     "id": "s14",
+     "title": "Set up map tiles",
+     "done": true
+    },
+    {
+     "id": "s15",
+     "title": "Building markers",
+     "done": true
+    },
+    {
+     "id": "s16",
+     "title": "Search with autocomplete",
+     "done": false
+    },
+    {
+     "id": "s17",
+     "title": "Zoom to building",
+     "done": false
+    }
+   ],
+   "evidence": [
+    {
+     "id": "e5",
+     "name": "map-progress-screenshot.png",
+     "size": 920000,
+     "type": "image/png",
+     "note": "Markers and tiles working.",
+     "link": "",
+     "uploadedBy": "u1",
+     "uploadedAt": "2026-12-04T14:00:09.135Z",
+     "reviewStatus": "Pending",
+     "reviewComment": "",
+     "reviewedBy": null
+    }
+   ],
+   "comments": [
+    {
+     "id": "c6",
+     "userId": "u10",
+     "text": "Great progress! Can search be ready before the review?",
+     "createdAt": "2026-12-04T15:00:09.135Z"
+    },
+    {
+     "id": "c7",
+     "userId": "u1",
+     "text": "Yes, aiming for Friday.",
+     "createdAt": "2026-12-05T15:00:09.135Z"
+    }
+   ],
+   "createdAt": "2026-10-26T17:00:09.135Z",
+   "updatedAt": "2026-12-05T17:00:09.135Z",
+   "completedAt": null,
+   "id": "k5",
+   "projectId": "p1",
+   "title": "Campus map integration",
+   "assigneeId": "u1",
+   "createdBy": "u10",
+   "deadline": "2026-12-10",
+   "status": "In Progress",
+   "updatedDaysAgo": 0
+  },
+  {
+   "description": "Implement Dijkstra-based routing over the building path graph, including stairs/lift weights.",
+   "priority": "High",
+   "dependencies": [
+    "k3"
+   ],
+   "subtasks": [
+    {
+     "id": "s18",
+     "title": "Graph model of corridors",
+     "done": true
+    },
+    {
+     "id": "s19",
+     "title": "Dijkstra implementation",
+     "done": true
+    },
+    {
+     "id": "s20",
+     "title": "Accessible-route weights",
+     "done": false
+    },
+    {
+     "id": "s21",
+     "title": "Unit tests",
+     "done": false
+    }
+   ],
+   "evidence": [],
+   "comments": [],
+   "createdAt": "2026-10-26T17:00:09.135Z",
+   "updatedAt": "2026-12-04T17:00:09.135Z",
+   "completedAt": null,
+   "id": "k6",
+   "projectId": "p1",
+   "title": "Indoor route-finding algorithm",
+   "assigneeId": "u3",
+   "createdBy": "u10",
+   "deadline": "2026-12-15",
+   "status": "In Progress",
+   "updatedDaysAgo": 1
+  },
+  {
+   "description": "List upcoming events with filters and allow admins to post notices.",
+   "priority": "Medium",
+   "dependencies": [
+    "k2"
+   ],
+   "subtasks": [
+    {
+     "id": "s22",
+     "title": "Event list UI",
+     "done": true
+    },
+    {
+     "id": "s23",
+     "title": "Filters",
+     "done": true
+    }
+   ],
+   "evidence": [
+    {
+     "id": "e6",
+     "name": "notice-board-pr-link.txt",
+     "size": 1200,
+     "type": "text/plain",
+     "note": "",
+     "link": "https://github.com/demo/pr/42",
+     "uploadedBy": "u1",
+     "uploadedAt": "2026-11-24T14:00:09.135Z",
+     "reviewStatus": "Approved",
+     "reviewComment": "",
+     "reviewedBy": "u13"
+    }
+   ],
+   "comments": [],
+   "createdAt": "2026-10-26T17:00:09.135Z",
+   "updatedAt": "2026-12-03T17:00:09.135Z",
+   "completedAt": "2026-11-24T17:00:09.135Z",
+   "id": "k7",
+   "projectId": "p1",
+   "title": "Event & notice board screen",
+   "assigneeId": "u1",
+   "createdBy": "u10",
+   "deadline": "2026-11-25",
+   "status": "Completed",
+   "completedDaysAgo": 11
+  },
+  {
+   "description": "Audit all screens against WCAG 2.2 AA and log issues.",
+   "priority": "Medium",
+   "dependencies": [],
+   "subtasks": [
+    {
+     "id": "s24",
+     "title": "Colour contrast check",
+     "done": true
+    },
+    {
+     "id": "s25",
+     "title": "Screen reader pass",
+     "done": false
+    },
+    {
+     "id": "s26",
+     "title": "Keyboard navigation pass",
+     "done": false
+    }
+   ],
+   "evidence": [],
+   "comments": [],
+   "createdAt": "2026-10-26T17:00:09.135Z",
+   "updatedAt": "2026-12-01T17:00:09.135Z",
+   "completedAt": null,
+   "id": "k8",
+   "projectId": "p1",
+   "title": "Accessibility audit",
+   "assigneeId": "u2",
+   "createdBy": "u10",
+   "deadline": "2026-12-02",
+   "status": "In Progress",
+   "updatedDaysAgo": 4
+  },
+  {
+   "description": "Write the test plan and 60+ test cases covering all modules.",
+   "priority": "Medium",
+   "dependencies": [],
+   "subtasks": [
+    {
+     "id": "s27",
+     "title": "Test plan document",
+     "done": true
+    },
+    {
+     "id": "s28",
+     "title": "Auth test cases",
+     "done": true
+    },
+    {
+     "id": "s29",
+     "title": "Map test cases",
+     "done": true
+    }
+   ],
+   "evidence": [
+    {
+     "id": "e7",
+     "name": "TestPlan_TestCases.xlsx",
+     "size": 132000,
+     "type": "application/vnd.ms-excel",
+     "note": "",
+     "link": "",
+     "uploadedBy": "u4",
+     "uploadedAt": "2026-11-26T14:00:09.135Z",
+     "reviewStatus": "Pending",
+     "reviewComment": "",
+     "reviewedBy": null
+    }
+   ],
+   "comments": [],
+   "createdAt": "2026-10-26T17:00:09.135Z",
+   "updatedAt": "2026-12-03T17:00:09.135Z",
+   "completedAt": "2026-11-26T17:00:09.135Z",
+   "id": "k9",
+   "projectId": "p1",
+   "title": "Test plan & test cases",
+   "assigneeId": "u4",
+   "createdBy": "u10",
+   "deadline": "2026-11-27",
+   "status": "Completed",
+   "completedDaysAgo": 9
+  },
+  {
+   "description": "End-to-end testing of map, routing and auth together.",
+   "priority": "High",
+   "dependencies": [
+    "k5",
+    "k6"
+   ],
+   "subtasks": [],
+   "evidence": [],
+   "comments": [],
+   "createdAt": "2026-10-26T17:00:09.135Z",
+   "updatedAt": "2026-12-03T17:00:09.135Z",
+   "completedAt": null,
+   "id": "k10",
+   "projectId": "p1",
+   "title": "Integration testing",
+   "assigneeId": "u4",
+   "createdBy": "u10",
+   "deadline": "2026-12-25",
+   "status": "To Do"
+  },
+  {
+   "description": "Introduction, literature survey and system design chapters.",
+   "priority": "Medium",
+   "dependencies": [],
+   "subtasks": [
+    {
+     "id": "s30",
+     "title": "Chapter 1 – Introduction",
+     "done": true
+    },
+    {
+     "id": "s31",
+     "title": "Chapter 2 – Literature survey",
+     "done": false
+    },
+    {
+     "id": "s32",
+     "title": "Chapter 3 – System design",
+     "done": false
+    }
+   ],
+   "evidence": [],
+   "comments": [],
+   "createdAt": "2026-10-26T17:00:09.135Z",
+   "updatedAt": "2026-12-03T17:00:09.135Z",
+   "completedAt": null,
+   "id": "k11",
+   "projectId": "p1",
+   "title": "Project report – chapters 1 to 3",
+   "assigneeId": "u10",
+   "createdBy": "u10",
+   "deadline": "2026-12-12",
+   "status": "In Progress"
+  },
+  {
+   "description": "Let users rate routes and report wrong directions.",
+   "priority": "Low",
+   "dependencies": [],
+   "subtasks": [],
+   "evidence": [],
+   "comments": [],
+   "createdAt": "2026-10-26T17:00:09.135Z",
+   "updatedAt": "2026-12-03T17:00:09.135Z",
+   "completedAt": null,
+   "id": "k12",
+   "projectId": "p1",
+   "title": "Feedback form & ratings",
+   "assigneeId": "u1",
+   "createdBy": "u10",
+   "deadline": "2026-12-04",
+   "status": "To Do"
+  },
+  {
+   "description": "Browser push notifications for saved events.",
+   "priority": "Low",
+   "dependencies": [],
+   "subtasks": [],
+   "evidence": [],
+   "comments": [
+    {
+     "id": "c8",
+     "userId": "u3",
+     "text": "Blocked until we get the HTTPS certificate for the demo server.",
+     "createdAt": "2026-12-02T15:00:09.135Z"
+    }
+   ],
+   "createdAt": "2026-10-26T17:00:09.135Z",
+   "updatedAt": "2026-12-03T17:00:09.135Z",
+   "completedAt": null,
+   "id": "k13",
+   "projectId": "p1",
+   "title": "Push notifications for events",
+   "assigneeId": "u3",
+   "createdBy": "u10",
+   "deadline": "2026-12-20",
+   "status": "Blocked"
+  },
+  {
+   "description": "Survey 15 papers on resume parsing and fair ranking.",
+   "priority": "High",
+   "dependencies": [],
+   "subtasks": [],
+   "evidence": [
+    {
+     "id": "e8",
+     "name": "LitSurvey_ResumeAI.pdf",
+     "size": 245000,
+     "type": "application/pdf",
+     "note": "",
+     "link": "",
+     "uploadedBy": "u11",
+     "uploadedAt": "2026-10-25T14:00:09.135Z",
+     "reviewStatus": "Approved",
+     "reviewComment": "",
+     "reviewedBy": "u13"
+    }
+   ],
+   "comments": [],
+   "createdAt": "2026-10-26T17:00:09.135Z",
+   "updatedAt": "2026-12-03T17:00:09.135Z",
+   "completedAt": "2026-10-25T17:00:09.135Z",
+   "id": "k21",
+   "projectId": "p2",
+   "title": "Literature survey",
+   "assigneeId": "u11",
+   "createdBy": "u11",
+   "deadline": "2026-10-26",
+   "status": "Completed",
+   "completedDaysAgo": 41
+  },
+  {
+   "description": "Collect 2,000 anonymised resumes and clean them.",
+   "priority": "High",
+   "dependencies": [],
+   "subtasks": [
+    {
+     "id": "s33",
+     "title": "Collect public datasets",
+     "done": true
+    },
+    {
+     "id": "s34",
+     "title": "Anonymise PII",
+     "done": true
+    },
+    {
+     "id": "s35",
+     "title": "Label 300 samples",
+     "done": true
+    }
+   ],
+   "evidence": [
+    {
+     "id": "e9",
+     "name": "dataset_stats.ipynb",
+     "size": 410000,
+     "type": "application/x-ipynb+json",
+     "note": "",
+     "link": "",
+     "uploadedBy": "u5",
+     "uploadedAt": "2026-11-06T14:00:09.135Z",
+     "reviewStatus": "Approved",
+     "reviewComment": "",
+     "reviewedBy": "u13"
+    }
+   ],
+   "comments": [],
+   "createdAt": "2026-10-26T17:00:09.135Z",
+   "updatedAt": "2026-12-03T17:00:09.135Z",
+   "completedAt": "2026-11-06T17:00:09.135Z",
+   "id": "k22",
+   "projectId": "p2",
+   "title": "Dataset collection & cleaning",
+   "assigneeId": "u5",
+   "createdBy": "u11",
+   "deadline": "2026-11-07",
+   "status": "Completed",
+   "completedDaysAgo": 29
+  },
+  {
+   "description": "Parse PDF/DOCX resumes into structured JSON.",
+   "priority": "High",
+   "dependencies": [
+    "k22"
+   ],
+   "subtasks": [],
+   "evidence": [
+    {
+     "id": "e10",
+     "name": "parser-results.csv",
+     "size": 56000,
+     "type": "text/csv",
+     "note": "",
+     "link": "",
+     "uploadedBy": "u6",
+     "uploadedAt": "2026-11-19T14:00:09.135Z",
+     "reviewStatus": "Pending",
+     "reviewComment": "",
+     "reviewedBy": null
+    }
+   ],
+   "comments": [],
+   "createdAt": "2026-10-26T17:00:09.135Z",
+   "updatedAt": "2026-12-03T17:00:09.135Z",
+   "completedAt": "2026-11-19T17:00:09.135Z",
+   "id": "k23",
+   "projectId": "p2",
+   "title": "Resume parser",
+   "assigneeId": "u6",
+   "createdBy": "u11",
+   "deadline": "2026-11-20",
+   "status": "Completed",
+   "completedDaysAgo": 16
+  },
+  {
+   "description": "Train an NER model to extract skills and experience.",
+   "priority": "Critical",
+   "dependencies": [
+    "k22"
+   ],
+   "subtasks": [
+    {
+     "id": "s36",
+     "title": "Baseline with spaCy",
+     "done": true
+    },
+    {
+     "id": "s37",
+     "title": "Fine-tune model",
+     "done": false
+    },
+    {
+     "id": "s38",
+     "title": "Evaluate F1",
+     "done": false
+    }
+   ],
+   "evidence": [],
+   "comments": [
+    {
+     "id": "c9",
+     "userId": "u13",
+     "text": "Report precision and recall separately, please.",
+     "createdAt": "2026-12-03T15:00:09.135Z"
+    }
+   ],
+   "createdAt": "2026-10-26T17:00:09.135Z",
+   "updatedAt": "2026-12-03T17:00:09.135Z",
+   "completedAt": null,
+   "id": "k24",
+   "projectId": "p2",
+   "title": "Skill extraction NLP model",
+   "assigneeId": "u5",
+   "createdBy": "u11",
+   "deadline": "2026-12-09",
+   "status": "In Progress"
+  },
+  {
+   "description": "Rank candidates using cosine similarity with JD embeddings.",
+   "priority": "High",
+   "dependencies": [
+    "k24"
+   ],
+   "subtasks": [],
+   "evidence": [],
+   "comments": [],
+   "createdAt": "2026-10-26T17:00:09.135Z",
+   "updatedAt": "2026-12-03T17:00:09.135Z",
+   "completedAt": null,
+   "id": "k25",
+   "projectId": "p2",
+   "title": "Candidate ranking algorithm",
+   "assigneeId": "u5",
+   "createdBy": "u11",
+   "deadline": "2026-12-17",
+   "status": "To Do"
+  },
+  {
+   "description": "Dashboard with shortlist, filters and candidate cards.",
+   "priority": "Medium",
+   "dependencies": [],
+   "subtasks": [
+    {
+     "id": "s39",
+     "title": "Layout",
+     "done": true
+    },
+    {
+     "id": "s40",
+     "title": "Candidate card",
+     "done": true
+    },
+    {
+     "id": "s41",
+     "title": "Filters",
+     "done": false
+    }
+   ],
+   "evidence": [],
+   "comments": [],
+   "createdAt": "2026-10-26T17:00:09.135Z",
+   "updatedAt": "2026-12-03T17:00:09.135Z",
+   "completedAt": null,
+   "id": "k26",
+   "projectId": "p2",
+   "title": "Recruiter dashboard UI",
+   "assigneeId": "u7",
+   "createdBy": "u11",
+   "deadline": "2026-12-13",
+   "status": "In Progress"
+  },
+  {
+   "description": "FastAPI endpoints for upload, parse and rank.",
+   "priority": "High",
+   "dependencies": [],
+   "subtasks": [],
+   "evidence": [],
+   "comments": [],
+   "createdAt": "2026-10-26T17:00:09.135Z",
+   "updatedAt": "2026-12-03T17:00:09.135Z",
+   "completedAt": null,
+   "id": "k27",
+   "projectId": "p2",
+   "title": "REST API layer",
+   "assigneeId": "u6",
+   "createdBy": "u11",
+   "deadline": "2026-12-03",
+   "status": "In Progress"
+  },
+  {
+   "description": "Evaluate ranking fairness across gender and college tiers.",
+   "priority": "Medium",
+   "dependencies": [],
+   "subtasks": [],
+   "evidence": [],
+   "comments": [],
+   "createdAt": "2026-10-26T17:00:09.135Z",
+   "updatedAt": "2026-12-03T17:00:09.135Z",
+   "completedAt": null,
+   "id": "k28",
+   "projectId": "p2",
+   "title": "Bias evaluation report",
+   "assigneeId": "u11",
+   "createdBy": "u11",
+   "deadline": "2026-12-25",
+   "status": "To Do"
+  },
+  {
+   "description": "Drag-and-drop upload with resume preview.",
+   "priority": "Medium",
+   "dependencies": [],
+   "subtasks": [],
+   "evidence": [
+    {
+     "id": "e11",
+     "name": "upload-screen.png",
+     "size": 640000,
+     "type": "image/png",
+     "note": "",
+     "link": "",
+     "uploadedBy": "u7",
+     "uploadedAt": "2026-11-28T14:00:09.135Z",
+     "reviewStatus": "Pending",
+     "reviewComment": "",
+     "reviewedBy": null
+    }
+   ],
+   "comments": [],
+   "createdAt": "2026-10-26T17:00:09.135Z",
+   "updatedAt": "2026-12-03T17:00:09.135Z",
+   "completedAt": "2026-11-28T17:00:09.135Z",
+   "id": "k29",
+   "projectId": "p2",
+   "title": "Upload & preview screen",
+   "assigneeId": "u7",
+   "createdBy": "u11",
+   "deadline": "2026-11-29",
+   "status": "Completed",
+   "completedDaysAgo": 7
+  },
+  {
+   "description": "",
+   "priority": "High",
+   "dependencies": [],
+   "subtasks": [],
+   "evidence": [
+    {
+     "id": "e12",
+     "name": "circuit-diagram.pdf",
+     "size": 245000,
+     "type": "application/pdf",
+     "note": "",
+     "link": "",
+     "uploadedBy": "u3",
+     "uploadedAt": "2026-06-06T14:00:09.135Z",
+     "reviewStatus": "Approved",
+     "reviewComment": "",
+     "reviewedBy": "u13"
+    }
+   ],
+   "comments": [],
+   "createdAt": "2026-10-26T17:00:09.135Z",
+   "updatedAt": "2026-12-03T17:00:09.135Z",
+   "completedAt": "2026-06-06T17:00:09.135Z",
+   "id": "k31",
+   "projectId": "p3",
+   "title": "Sensor selection & circuit design",
+   "assigneeId": "u3",
+   "createdBy": "u10",
+   "deadline": "2026-06-08",
+   "status": "Completed",
+   "completedDaysAgo": 182
+  },
+  {
+   "description": "",
+   "priority": "Critical",
+   "dependencies": [
+    "k31"
+   ],
+   "subtasks": [
+    {
+     "id": "s42",
+     "title": "Read moisture sensor",
+     "done": true
+    },
+    {
+     "id": "s43",
+     "title": "Valve control",
+     "done": true
+    }
+   ],
+   "evidence": [],
+   "comments": [],
+   "createdAt": "2026-10-26T17:00:09.135Z",
+   "updatedAt": "2026-12-03T17:00:09.135Z",
+   "completedAt": "2026-06-27T17:00:09.135Z",
+   "id": "k32",
+   "projectId": "p3",
+   "title": "Microcontroller firmware",
+   "assigneeId": "u3",
+   "createdBy": "u10",
+   "deadline": "2026-06-28",
+   "status": "Completed",
+   "completedDaysAgo": 161
+  },
+  {
+   "description": "",
+   "priority": "High",
+   "dependencies": [
+    "k32"
+   ],
+   "subtasks": [],
+   "evidence": [],
+   "comments": [],
+   "createdAt": "2026-10-26T17:00:09.135Z",
+   "updatedAt": "2026-12-03T17:00:09.135Z",
+   "completedAt": "2026-07-07T17:00:09.135Z",
+   "id": "k33",
+   "projectId": "p3",
+   "title": "MQTT data pipeline",
+   "assigneeId": "u1",
+   "createdBy": "u10",
+   "deadline": "2026-07-08",
+   "status": "Completed",
+   "completedDaysAgo": 151
+  },
+  {
+   "description": "",
+   "priority": "Medium",
+   "dependencies": [],
+   "subtasks": [],
+   "evidence": [
+    {
+     "id": "e13",
+     "name": "dashboard.png",
+     "size": 245000,
+     "type": "image/png",
+     "note": "",
+     "link": "",
+     "uploadedBy": "u1",
+     "uploadedAt": "2026-07-27T14:00:09.135Z",
+     "reviewStatus": "Approved",
+     "reviewComment": "",
+     "reviewedBy": "u13"
+    }
+   ],
+   "comments": [],
+   "createdAt": "2026-10-26T17:00:09.135Z",
+   "updatedAt": "2026-12-03T17:00:09.135Z",
+   "completedAt": "2026-07-27T17:00:09.135Z",
+   "id": "k34",
+   "projectId": "p3",
+   "title": "Usage dashboard",
+   "assigneeId": "u1",
+   "createdBy": "u10",
+   "deadline": "2026-07-28",
+   "status": "Completed",
+   "completedDaysAgo": 131
+  },
+  {
+   "description": "",
+   "priority": "High",
+   "dependencies": [],
+   "subtasks": [],
+   "evidence": [
+    {
+     "id": "e14",
+     "name": "field-test-report.pdf",
+     "size": 245000,
+     "type": "application/pdf",
+     "note": "",
+     "link": "",
+     "uploadedBy": "u4",
+     "uploadedAt": "2026-08-11T14:00:09.135Z",
+     "reviewStatus": "Approved",
+     "reviewComment": "",
+     "reviewedBy": "u13"
+    }
+   ],
+   "comments": [],
+   "createdAt": "2026-10-26T17:00:09.136Z",
+   "updatedAt": "2026-12-03T17:00:09.136Z",
+   "completedAt": "2026-08-11T17:00:09.136Z",
+   "id": "k35",
+   "projectId": "p3",
+   "title": "Field testing in campus garden",
+   "assigneeId": "u4",
+   "createdBy": "u10",
+   "deadline": "2026-08-12",
+   "status": "Completed",
+   "completedDaysAgo": 116
+  },
+  {
+   "description": "",
+   "priority": "High",
+   "dependencies": [],
+   "subtasks": [],
+   "evidence": [
+    {
+     "id": "e15",
+     "name": "Final_Report_Irrigation.pdf",
+     "size": 245000,
+     "type": "application/pdf",
+     "note": "",
+     "link": "",
+     "uploadedBy": "u2",
+     "uploadedAt": "2026-08-24T14:00:09.136Z",
+     "reviewStatus": "Approved",
+     "reviewComment": "Excellent documentation.",
+     "reviewedBy": "u13"
+    }
+   ],
+   "comments": [],
+   "createdAt": "2026-10-26T17:00:09.136Z",
+   "updatedAt": "2026-12-03T17:00:09.136Z",
+   "completedAt": "2026-08-24T17:00:09.136Z",
+   "id": "k36",
+   "projectId": "p3",
+   "title": "Final report & presentation",
+   "assigneeId": "u2",
+   "createdBy": "u10",
+   "deadline": "2026-08-25",
+   "status": "Completed",
+   "completedDaysAgo": 103
+  },
+  {
+   "description": "",
+   "priority": "Medium",
+   "dependencies": [],
+   "subtasks": [],
+   "evidence": [],
+   "comments": [],
+   "createdAt": "2026-10-26T17:00:09.136Z",
+   "updatedAt": "2026-12-03T17:00:09.136Z",
+   "completedAt": "2026-05-28T17:00:09.136Z",
+   "id": "k37",
+   "projectId": "p3",
+   "title": "Project planning & coordination",
+   "assigneeId": "u10",
+   "createdBy": "u10",
+   "deadline": "2026-05-29",
+   "status": "Completed",
+   "completedDaysAgo": 191
+  },
+  {
+   "description": "",
+   "priority": "High",
+   "dependencies": [],
+   "subtasks": [],
+   "evidence": [],
+   "comments": [],
+   "createdAt": "2026-10-26T17:00:09.136Z",
+   "updatedAt": "2026-12-03T17:00:09.136Z",
+   "completedAt": "2026-10-05T17:00:09.136Z",
+   "id": "k41",
+   "projectId": "p4",
+   "title": "Catalogue database",
+   "assigneeId": "u8",
+   "createdBy": "u12",
+   "deadline": "2026-10-06",
+   "status": "Completed",
+   "completedDaysAgo": 61
+  },
+  {
+   "description": "",
+   "priority": "High",
+   "dependencies": [],
+   "subtasks": [],
+   "evidence": [
+    {
+     "id": "e16",
+     "name": "search-ui.png",
+     "size": 245000,
+     "type": "image/png",
+     "note": "",
+     "link": "",
+     "uploadedBy": "u9",
+     "uploadedAt": "2026-10-20T14:00:09.136Z",
+     "reviewStatus": "Approved",
+     "reviewComment": "",
+     "reviewedBy": "u14"
+    }
+   ],
+   "comments": [],
+   "createdAt": "2026-10-26T17:00:09.136Z",
+   "updatedAt": "2026-12-03T17:00:09.136Z",
+   "completedAt": "2026-10-20T17:00:09.136Z",
+   "id": "k42",
+   "projectId": "p4",
+   "title": "Search & filter UI",
+   "assigneeId": "u9",
+   "createdBy": "u12",
+   "deadline": "2026-10-21",
+   "status": "Completed",
+   "completedDaysAgo": 46
+  },
+  {
+   "description": "",
+   "priority": "Critical",
+   "dependencies": [],
+   "subtasks": [],
+   "evidence": [],
+   "comments": [],
+   "createdAt": "2026-10-26T17:00:09.136Z",
+   "updatedAt": "2026-12-03T17:00:09.136Z",
+   "completedAt": "2026-11-04T17:00:09.136Z",
+   "id": "k43",
+   "projectId": "p4",
+   "title": "Issue / return workflow",
+   "assigneeId": "u8",
+   "createdBy": "u12",
+   "deadline": "2026-11-05",
+   "status": "Completed",
+   "completedDaysAgo": 31
+  },
+  {
+   "description": "",
+   "priority": "Medium",
+   "dependencies": [],
+   "subtasks": [],
+   "evidence": [],
+   "comments": [],
+   "createdAt": "2026-10-26T17:00:09.136Z",
+   "updatedAt": "2026-12-03T17:00:09.136Z",
+   "completedAt": "2026-11-16T17:00:09.136Z",
+   "id": "k44",
+   "projectId": "p4",
+   "title": "Fine calculation module",
+   "assigneeId": "u8",
+   "createdBy": "u12",
+   "deadline": "2026-11-17",
+   "status": "Completed",
+   "completedDaysAgo": 19
+  },
+  {
+   "description": "",
+   "priority": "Medium",
+   "dependencies": [],
+   "subtasks": [],
+   "evidence": [],
+   "comments": [],
+   "createdAt": "2026-10-26T17:00:09.136Z",
+   "updatedAt": "2026-12-03T17:00:09.136Z",
+   "completedAt": null,
+   "id": "k45",
+   "projectId": "p4",
+   "title": "E-book reader",
+   "assigneeId": "u9",
+   "createdBy": "u12",
+   "deadline": "2026-12-08",
+   "status": "In Progress"
+  },
+  {
+   "description": "",
+   "priority": "Medium",
+   "dependencies": [],
+   "subtasks": [],
+   "evidence": [],
+   "comments": [],
+   "createdAt": "2026-10-26T17:00:09.136Z",
+   "updatedAt": "2026-12-03T17:00:09.136Z",
+   "completedAt": null,
+   "id": "k46",
+   "projectId": "p4",
+   "title": "User manual & report",
+   "assigneeId": "u12",
+   "createdBy": "u12",
+   "deadline": "2026-12-13",
+   "status": "To Do"
+  },
+  {
+   "description": "",
+   "priority": "High",
+   "dependencies": [],
+   "subtasks": [],
+   "evidence": [],
+   "comments": [],
+   "createdAt": "2026-10-26T17:00:09.136Z",
+   "updatedAt": "2026-12-03T17:00:09.136Z",
+   "completedAt": "2026-09-25T17:00:09.136Z",
+   "id": "k47",
+   "projectId": "p4",
+   "title": "Requirement gathering",
+   "assigneeId": "u12",
+   "createdBy": "u12",
+   "deadline": "2026-09-26",
+   "status": "Completed",
+   "completedDaysAgo": 71
+  }
+ ],
+ "activities": [
+  {
+   "id": "a31",
+   "userId": "u1",
+   "projectId": "p1",
+   "taskId": "k5",
+   "type": "status",
+   "message": "moved “Campus map integration” to In Progress",
+   "createdAt": "2026-12-05T17:00:09.135Z"
+  },
+  {
+   "id": "a36",
+   "userId": "u1",
+   "projectId": "p1",
+   "taskId": "k5",
+   "type": "comment",
+   "message": "commented on “Campus map integration”",
+   "createdAt": "2026-12-05T15:00:09.135Z"
+  },
+  {
+   "id": "a38",
+   "userId": "u3",
+   "projectId": "p1",
+   "taskId": "k6",
+   "type": "status",
+   "message": "moved “Indoor route-finding algorithm” to In Progress",
+   "createdAt": "2026-12-04T17:00:09.135Z"
+  },
+  {
+   "id": "a32",
+   "userId": "u1",
+   "projectId": "p1",
+   "taskId": "k5",
+   "type": "subtask",
+   "message": "completed subtask “Set up map tiles”",
+   "createdAt": "2026-12-04T16:00:09.137Z"
+  },
+  {
+   "id": "a39",
+   "userId": "u3",
+   "projectId": "p1",
+   "taskId": "k6",
+   "type": "subtask",
+   "message": "completed subtask “Graph model of corridors”",
+   "createdAt": "2026-12-04T16:00:09.137Z"
+  },
+  {
+   "id": "a48",
+   "userId": "u2",
+   "projectId": "p1",
+   "taskId": "k8",
+   "type": "subtask",
+   "message": "completed subtask “Colour contrast check”",
+   "createdAt": "2026-12-04T16:00:09.137Z"
+  },
+  {
+   "id": "a56",
+   "userId": "u10",
+   "projectId": "p1",
+   "taskId": "k11",
+   "type": "subtask",
+   "message": "completed subtask “Chapter 1 – Introduction”",
+   "createdAt": "2026-12-04T16:00:09.137Z"
+  },
+  {
+   "id": "a76",
+   "userId": "u5",
+   "projectId": "p2",
+   "taskId": "k24",
+   "type": "subtask",
+   "message": "completed subtask “Baseline with spaCy”",
+   "createdAt": "2026-12-04T16:00:09.137Z"
+  },
+  {
+   "id": "a81",
+   "userId": "u7",
+   "projectId": "p2",
+   "taskId": "k26",
+   "type": "subtask",
+   "message": "completed subtask “Layout”",
+   "createdAt": "2026-12-04T16:00:09.137Z"
+  },
+  {
+   "id": "a35",
+   "userId": "u10",
+   "projectId": "p1",
+   "taskId": "k5",
+   "type": "comment",
+   "message": "commented on “Campus map integration”",
+   "createdAt": "2026-12-04T15:00:09.135Z"
+  },
+  {
+   "id": "a34",
+   "userId": "u1",
+   "projectId": "p1",
+   "taskId": "k5",
+   "type": "evidence",
+   "message": "uploaded evidence “map-progress-screenshot.png”",
+   "createdAt": "2026-12-04T14:00:09.135Z"
+  },
+  {
+   "id": "a134",
+   "userId": "u9",
+   "projectId": "p4",
+   "taskId": "k45",
+   "type": "status",
+   "message": "moved “E-book reader” to In Progress",
+   "createdAt": "2026-12-03T17:00:09.136Z"
+  },
+  {
+   "id": "a55",
+   "userId": "u10",
+   "projectId": "p1",
+   "taskId": "k11",
+   "type": "status",
+   "message": "moved “Project report – chapters 1 to 3” to In Progress",
+   "createdAt": "2026-12-03T17:00:09.135Z"
+  },
+  {
+   "id": "a75",
+   "userId": "u5",
+   "projectId": "p2",
+   "taskId": "k24",
+   "type": "status",
+   "message": "moved “Skill extraction NLP model” to In Progress",
+   "createdAt": "2026-12-03T17:00:09.135Z"
+  },
+  {
+   "id": "a80",
+   "userId": "u7",
+   "projectId": "p2",
+   "taskId": "k26",
+   "type": "status",
+   "message": "moved “Recruiter dashboard UI” to In Progress",
+   "createdAt": "2026-12-03T17:00:09.135Z"
+  },
+  {
+   "id": "a84",
+   "userId": "u6",
+   "projectId": "p2",
+   "taskId": "k27",
+   "type": "status",
+   "message": "moved “REST API layer” to In Progress",
+   "createdAt": "2026-12-03T17:00:09.135Z"
+  },
+  {
+   "id": "a77",
+   "userId": "u13",
+   "projectId": "p2",
+   "taskId": "k24",
+   "type": "comment",
+   "message": "commented on “Skill extraction NLP model”",
+   "createdAt": "2026-12-03T15:00:09.135Z"
+  },
+  {
+   "id": "a33",
+   "userId": "u1",
+   "projectId": "p1",
+   "taskId": "k5",
+   "type": "subtask",
+   "message": "completed subtask “Building markers”",
+   "createdAt": "2026-12-02T16:00:09.137Z"
+  },
+  {
+   "id": "a40",
+   "userId": "u3",
+   "projectId": "p1",
+   "taskId": "k6",
+   "type": "subtask",
+   "message": "completed subtask “Dijkstra implementation”",
+   "createdAt": "2026-12-02T16:00:09.137Z"
+  },
+  {
+   "id": "a82",
+   "userId": "u7",
+   "projectId": "p2",
+   "taskId": "k26",
+   "type": "subtask",
+   "message": "completed subtask “Candidate card”",
+   "createdAt": "2026-12-02T16:00:09.137Z"
+  },
+  {
+   "id": "a59",
+   "userId": "u3",
+   "projectId": "p1",
+   "taskId": "k13",
+   "type": "comment",
+   "message": "commented on “Push notifications for events”",
+   "createdAt": "2026-12-02T15:00:09.135Z"
+  },
+  {
+   "id": "a47",
+   "userId": "u2",
+   "projectId": "p1",
+   "taskId": "k8",
+   "type": "status",
+   "message": "moved “Accessibility audit” to In Progress",
+   "createdAt": "2026-12-01T17:00:09.135Z"
+  },
+  {
+   "id": "a88",
+   "userId": "u7",
+   "projectId": "p2",
+   "taskId": "k29",
+   "type": "complete",
+   "message": "completed “Upload & preview screen”",
+   "createdAt": "2026-11-28T17:00:09.135Z"
+  },
+  {
+   "id": "a89",
+   "userId": "u7",
+   "projectId": "p2",
+   "taskId": "k29",
+   "type": "evidence",
+   "message": "uploaded evidence “upload-screen.png”",
+   "createdAt": "2026-11-28T14:00:09.135Z"
+  },
+  {
+   "id": "a51",
+   "userId": "u4",
+   "projectId": "p1",
+   "taskId": "k9",
+   "type": "complete",
+   "message": "completed “Test plan & test cases”",
+   "createdAt": "2026-11-26T17:00:09.135Z"
+  },
+  {
+   "id": "a52",
+   "userId": "u4",
+   "projectId": "p1",
+   "taskId": "k9",
+   "type": "evidence",
+   "message": "uploaded evidence “TestPlan_TestCases.xlsx”",
+   "createdAt": "2026-11-26T14:00:09.135Z"
+  },
+  {
+   "id": "a45",
+   "userId": "u13",
+   "projectId": "p1",
+   "taskId": "k7",
+   "type": "review",
+   "message": "marked evidence “notice-board-pr-link.txt” as Approved",
+   "createdAt": "2026-11-25T14:00:09.135Z"
+  },
+  {
+   "id": "a43",
+   "userId": "u1",
+   "projectId": "p1",
+   "taskId": "k7",
+   "type": "complete",
+   "message": "completed “Event & notice board screen”",
+   "createdAt": "2026-11-24T17:00:09.135Z"
+  },
+  {
+   "id": "a87",
+   "userId": "u7",
+   "projectId": "p2",
+   "taskId": "k29",
+   "type": "status",
+   "message": "moved “Upload & preview screen” to In Progress",
+   "createdAt": "2026-11-24T17:00:09.135Z"
+  },
+  {
+   "id": "a44",
+   "userId": "u1",
+   "projectId": "p1",
+   "taskId": "k7",
+   "type": "evidence",
+   "message": "uploaded evidence “notice-board-pr-link.txt”",
+   "createdAt": "2026-11-24T14:00:09.135Z"
+  },
+  {
+   "id": "a50",
+   "userId": "u4",
+   "projectId": "p1",
+   "taskId": "k9",
+   "type": "status",
+   "message": "moved “Test plan & test cases” to In Progress",
+   "createdAt": "2026-11-22T17:00:09.135Z"
+  },
+  {
+   "id": "a42",
+   "userId": "u1",
+   "projectId": "p1",
+   "taskId": "k7",
+   "type": "status",
+   "message": "moved “Event & notice board screen” to In Progress",
+   "createdAt": "2026-11-20T17:00:09.135Z"
+  },
+  {
+   "id": "a72",
+   "userId": "u6",
+   "projectId": "p2",
+   "taskId": "k23",
+   "type": "complete",
+   "message": "completed “Resume parser”",
+   "createdAt": "2026-11-19T17:00:09.135Z"
+  },
+  {
+   "id": "a73",
+   "userId": "u6",
+   "projectId": "p2",
+   "taskId": "k23",
+   "type": "evidence",
+   "message": "uploaded evidence “parser-results.csv”",
+   "createdAt": "2026-11-19T14:00:09.135Z"
+  },
+  {
+   "id": "a132",
+   "userId": "u8",
+   "projectId": "p4",
+   "taskId": "k44",
+   "type": "complete",
+   "message": "completed “Fine calculation module”",
+   "createdAt": "2026-11-16T17:00:09.136Z"
+  },
+  {
+   "id": "a71",
+   "userId": "u6",
+   "projectId": "p2",
+   "taskId": "k23",
+   "type": "status",
+   "message": "moved “Resume parser” to In Progress",
+   "createdAt": "2026-11-15T17:00:09.135Z"
+  },
+  {
+   "id": "a29",
+   "userId": "u4",
+   "projectId": "p1",
+   "taskId": "k4",
+   "type": "comment",
+   "message": "commented on “User authentication module”",
+   "createdAt": "2026-11-15T15:00:09.135Z"
+  },
+  {
+   "id": "a28",
+   "userId": "u13",
+   "projectId": "p1",
+   "taskId": "k4",
+   "type": "review",
+   "message": "marked evidence “auth-module-demo.mp4” as Needs Revision",
+   "createdAt": "2026-11-15T14:00:09.135Z"
+  },
+  {
+   "id": "a26",
+   "userId": "u3",
+   "projectId": "p1",
+   "taskId": "k4",
+   "type": "complete",
+   "message": "completed “User authentication module”",
+   "createdAt": "2026-11-14T17:00:09.135Z"
+  },
+  {
+   "id": "a27",
+   "userId": "u3",
+   "projectId": "p1",
+   "taskId": "k4",
+   "type": "evidence",
+   "message": "uploaded evidence “auth-module-demo.mp4”",
+   "createdAt": "2026-11-14T14:00:09.135Z"
+  },
+  {
+   "id": "a131",
+   "userId": "u8",
+   "projectId": "p4",
+   "taskId": "k44",
+   "type": "status",
+   "message": "moved “Fine calculation module” to In Progress",
+   "createdAt": "2026-11-12T17:00:09.136Z"
+  },
+  {
+   "id": "a25",
+   "userId": "u3",
+   "projectId": "p1",
+   "taskId": "k4",
+   "type": "status",
+   "message": "moved “User authentication module” to In Progress",
+   "createdAt": "2026-11-10T17:00:09.135Z"
+  },
+  {
+   "id": "a69",
+   "userId": "u13",
+   "projectId": "p2",
+   "taskId": "k22",
+   "type": "review",
+   "message": "marked evidence “dataset_stats.ipynb” as Approved",
+   "createdAt": "2026-11-07T14:00:09.135Z"
+  },
+  {
+   "id": "a67",
+   "userId": "u5",
+   "projectId": "p2",
+   "taskId": "k22",
+   "type": "complete",
+   "message": "completed “Dataset collection & cleaning”",
+   "createdAt": "2026-11-06T17:00:09.135Z"
+  },
+  {
+   "id": "a68",
+   "userId": "u5",
+   "projectId": "p2",
+   "taskId": "k22",
+   "type": "evidence",
+   "message": "uploaded evidence “dataset_stats.ipynb”",
+   "createdAt": "2026-11-06T14:00:09.135Z"
+  },
+  {
+   "id": "a129",
+   "userId": "u8",
+   "projectId": "p4",
+   "taskId": "k43",
+   "type": "complete",
+   "message": "completed “Issue / return workflow”",
+   "createdAt": "2026-11-04T17:00:09.136Z"
+  },
+  {
+   "id": "a66",
+   "userId": "u5",
+   "projectId": "p2",
+   "taskId": "k22",
+   "type": "status",
+   "message": "moved “Dataset collection & cleaning” to In Progress",
+   "createdAt": "2026-11-02T17:00:09.135Z"
+  },
+  {
+   "id": "a128",
+   "userId": "u8",
+   "projectId": "p4",
+   "taskId": "k43",
+   "type": "status",
+   "message": "moved “Issue / return workflow” to In Progress",
+   "createdAt": "2026-10-31T17:00:09.136Z"
+  },
+  {
+   "id": "a23",
+   "userId": "u13",
+   "projectId": "p1",
+   "taskId": "k3",
+   "type": "review",
+   "message": "marked evidence “ER_Diagram_v2.pdf” as Approved",
+   "createdAt": "2026-10-31T14:00:09.135Z"
+  },
+  {
+   "id": "a21",
+   "userId": "u3",
+   "projectId": "p1",
+   "taskId": "k3",
+   "type": "complete",
+   "message": "completed “Database schema design”",
+   "createdAt": "2026-10-30T17:00:09.135Z"
+  },
+  {
+   "id": "a22",
+   "userId": "u3",
+   "projectId": "p1",
+   "taskId": "k3",
+   "type": "evidence",
+   "message": "uploaded evidence “ER_Diagram_v2.pdf”",
+   "createdAt": "2026-10-30T14:00:09.135Z"
+  },
+  {
+   "id": "a106",
+   "userId": "u10",
+   "projectId": "p3",
+   "taskId": "k35",
+   "type": "task",
+   "message": "created task “Field testing in campus garden”",
+   "createdAt": "2026-10-26T17:00:09.136Z"
+  },
+  {
+   "id": "a111",
+   "userId": "u10",
+   "projectId": "p3",
+   "taskId": "k36",
+   "type": "task",
+   "message": "created task “Final report & presentation”",
+   "createdAt": "2026-10-26T17:00:09.136Z"
+  },
+  {
+   "id": "a116",
+   "userId": "u10",
+   "projectId": "p3",
+   "taskId": "k37",
+   "type": "task",
+   "message": "created task “Project planning & coordination”",
+   "createdAt": "2026-10-26T17:00:09.136Z"
+  },
+  {
+   "id": "a119",
+   "userId": "u12",
+   "projectId": "p4",
+   "taskId": "k41",
+   "type": "task",
+   "message": "created task “Catalogue database”",
+   "createdAt": "2026-10-26T17:00:09.136Z"
+  },
+  {
+   "id": "a122",
+   "userId": "u12",
+   "projectId": "p4",
+   "taskId": "k42",
+   "type": "task",
+   "message": "created task “Search & filter UI”",
+   "createdAt": "2026-10-26T17:00:09.136Z"
+  },
+  {
+   "id": "a127",
+   "userId": "u12",
+   "projectId": "p4",
+   "taskId": "k43",
+   "type": "task",
+   "message": "created task “Issue / return workflow”",
+   "createdAt": "2026-10-26T17:00:09.136Z"
+  },
+  {
+   "id": "a130",
+   "userId": "u12",
+   "projectId": "p4",
+   "taskId": "k44",
+   "type": "task",
+   "message": "created task “Fine calculation module”",
+   "createdAt": "2026-10-26T17:00:09.136Z"
+  },
+  {
+   "id": "a133",
+   "userId": "u12",
+   "projectId": "p4",
+   "taskId": "k45",
+   "type": "task",
+   "message": "created task “E-book reader”",
+   "createdAt": "2026-10-26T17:00:09.136Z"
+  },
+  {
+   "id": "a135",
+   "userId": "u12",
+   "projectId": "p4",
+   "taskId": "k46",
+   "type": "task",
+   "message": "created task “User manual & report”",
+   "createdAt": "2026-10-26T17:00:09.136Z"
+  },
+  {
+   "id": "a136",
+   "userId": "u12",
+   "projectId": "p4",
+   "taskId": "k47",
+   "type": "task",
+   "message": "created task “Requirement gathering”",
+   "createdAt": "2026-10-26T17:00:09.136Z"
+  },
+  {
+   "id": "a12",
+   "userId": "u10",
+   "projectId": "p1",
+   "taskId": "k2",
+   "type": "task",
+   "message": "created task “UI wireframes & design system”",
+   "createdAt": "2026-10-26T17:00:09.135Z"
+  },
+  {
+   "id": "a19",
+   "userId": "u10",
+   "projectId": "p1",
+   "taskId": "k3",
+   "type": "task",
+   "message": "created task “Database schema design”",
+   "createdAt": "2026-10-26T17:00:09.135Z"
+  },
+  {
+   "id": "a20",
+   "userId": "u3",
+   "projectId": "p1",
+   "taskId": "k3",
+   "type": "status",
+   "message": "moved “Database schema design” to In Progress",
+   "createdAt": "2026-10-26T17:00:09.135Z"
+  },
+  {
+   "id": "a24",
+   "userId": "u10",
+   "projectId": "p1",
+   "taskId": "k4",
+   "type": "task",
+   "message": "created task “User authentication module”",
+   "createdAt": "2026-10-26T17:00:09.135Z"
+  },
+  {
+   "id": "a30",
+   "userId": "u10",
+   "projectId": "p1",
+   "taskId": "k5",
+   "type": "task",
+   "message": "created task “Campus map integration”",
+   "createdAt": "2026-10-26T17:00:09.135Z"
+  },
+  {
+   "id": "a37",
+   "userId": "u10",
+   "projectId": "p1",
+   "taskId": "k6",
+   "type": "task",
+   "message": "created task “Indoor route-finding algorithm”",
+   "createdAt": "2026-10-26T17:00:09.135Z"
+  },
+  {
+   "id": "a41",
+   "userId": "u10",
+   "projectId": "p1",
+   "taskId": "k7",
+   "type": "task",
+   "message": "created task “Event & notice board screen”",
+   "createdAt": "2026-10-26T17:00:09.135Z"
+  },
+  {
+   "id": "a46",
+   "userId": "u10",
+   "projectId": "p1",
+   "taskId": "k8",
+   "type": "task",
+   "message": "created task “Accessibility audit”",
+   "createdAt": "2026-10-26T17:00:09.135Z"
+  },
+  {
+   "id": "a49",
+   "userId": "u10",
+   "projectId": "p1",
+   "taskId": "k9",
+   "type": "task",
+   "message": "created task “Test plan & test cases”",
+   "createdAt": "2026-10-26T17:00:09.135Z"
+  },
+  {
+   "id": "a53",
+   "userId": "u10",
+   "projectId": "p1",
+   "taskId": "k10",
+   "type": "task",
+   "message": "created task “Integration testing”",
+   "createdAt": "2026-10-26T17:00:09.135Z"
+  },
+  {
+   "id": "a54",
+   "userId": "u10",
+   "projectId": "p1",
+   "taskId": "k11",
+   "type": "task",
+   "message": "created task “Project report – chapters 1 to 3”",
+   "createdAt": "2026-10-26T17:00:09.135Z"
+  },
+  {
+   "id": "a57",
+   "userId": "u10",
+   "projectId": "p1",
+   "taskId": "k12",
+   "type": "task",
+   "message": "created task “Feedback form & ratings”",
+   "createdAt": "2026-10-26T17:00:09.135Z"
+  },
+  {
+   "id": "a58",
+   "userId": "u10",
+   "projectId": "p1",
+   "taskId": "k13",
+   "type": "task",
+   "message": "created task “Push notifications for events”",
+   "createdAt": "2026-10-26T17:00:09.135Z"
+  },
+  {
+   "id": "a60",
+   "userId": "u11",
+   "projectId": "p2",
+   "taskId": "k21",
+   "type": "task",
+   "message": "created task “Literature survey”",
+   "createdAt": "2026-10-26T17:00:09.135Z"
+  },
+  {
+   "id": "a65",
+   "userId": "u11",
+   "projectId": "p2",
+   "taskId": "k22",
+   "type": "task",
+   "message": "created task “Dataset collection & cleaning”",
+   "createdAt": "2026-10-26T17:00:09.135Z"
+  },
+  {
+   "id": "a70",
+   "userId": "u11",
+   "projectId": "p2",
+   "taskId": "k23",
+   "type": "task",
+   "message": "created task “Resume parser”",
+   "createdAt": "2026-10-26T17:00:09.135Z"
+  },
+  {
+   "id": "a74",
+   "userId": "u11",
+   "projectId": "p2",
+   "taskId": "k24",
+   "type": "task",
+   "message": "created task “Skill extraction NLP model”",
+   "createdAt": "2026-10-26T17:00:09.135Z"
+  },
+  {
+   "id": "a78",
+   "userId": "u11",
+   "projectId": "p2",
+   "taskId": "k25",
+   "type": "task",
+   "message": "created task “Candidate ranking algorithm”",
+   "createdAt": "2026-10-26T17:00:09.135Z"
+  },
+  {
+   "id": "a79",
+   "userId": "u11",
+   "projectId": "p2",
+   "taskId": "k26",
+   "type": "task",
+   "message": "created task “Recruiter dashboard UI”",
+   "createdAt": "2026-10-26T17:00:09.135Z"
+  },
+  {
+   "id": "a83",
+   "userId": "u11",
+   "projectId": "p2",
+   "taskId": "k27",
+   "type": "task",
+   "message": "created task “REST API layer”",
+   "createdAt": "2026-10-26T17:00:09.135Z"
+  },
+  {
+   "id": "a85",
+   "userId": "u11",
+   "projectId": "p2",
+   "taskId": "k28",
+   "type": "task",
+   "message": "created task “Bias evaluation report”",
+   "createdAt": "2026-10-26T17:00:09.135Z"
+  },
+  {
+   "id": "a86",
+   "userId": "u11",
+   "projectId": "p2",
+   "taskId": "k29",
+   "type": "task",
+   "message": "created task “Upload & preview screen”",
+   "createdAt": "2026-10-26T17:00:09.135Z"
+  },
+  {
+   "id": "a90",
+   "userId": "u10",
+   "projectId": "p3",
+   "taskId": "k31",
+   "type": "task",
+   "message": "created task “Sensor selection & circuit design”",
+   "createdAt": "2026-10-26T17:00:09.135Z"
+  },
+  {
+   "id": "a95",
+   "userId": "u10",
+   "projectId": "p3",
+   "taskId": "k32",
+   "type": "task",
+   "message": "created task “Microcontroller firmware”",
+   "createdAt": "2026-10-26T17:00:09.135Z"
+  },
+  {
+   "id": "a98",
+   "userId": "u10",
+   "projectId": "p3",
+   "taskId": "k33",
+   "type": "task",
+   "message": "created task “MQTT data pipeline”",
+   "createdAt": "2026-10-26T17:00:09.135Z"
+  },
+  {
+   "id": "a101",
+   "userId": "u10",
+   "projectId": "p3",
+   "taskId": "k34",
+   "type": "task",
+   "message": "created task “Usage dashboard”",
+   "createdAt": "2026-10-26T17:00:09.135Z"
+  },
+  {
+   "id": "a16",
+   "userId": "u13",
+   "projectId": "p1",
+   "taskId": "k2",
+   "type": "review",
+   "message": "marked evidence “Figma_Wireframes_Export.png” as Approved",
+   "createdAt": "2026-10-26T14:00:09.135Z"
+  },
+  {
+   "id": "a64",
+   "userId": "u13",
+   "projectId": "p2",
+   "taskId": "k21",
+   "type": "review",
+   "message": "marked evidence “LitSurvey_ResumeAI.pdf” as Approved",
+   "createdAt": "2026-10-26T14:00:09.135Z"
+  },
+  {
+   "id": "a14",
+   "userId": "u2",
+   "projectId": "p1",
+   "taskId": "k2",
+   "type": "complete",
+   "message": "completed “UI wireframes & design system”",
+   "createdAt": "2026-10-25T17:00:09.135Z"
+  },
+  {
+   "id": "a62",
+   "userId": "u11",
+   "projectId": "p2",
+   "taskId": "k21",
+   "type": "complete",
+   "message": "completed “Literature survey”",
+   "createdAt": "2026-10-25T17:00:09.135Z"
+  },
+  {
+   "id": "a18",
+   "userId": "u2",
+   "projectId": "p1",
+   "taskId": "k2",
+   "type": "comment",
+   "message": "commented on “UI wireframes & design system”",
+   "createdAt": "2026-10-25T15:00:09.135Z"
+  },
+  {
+   "id": "a15",
+   "userId": "u2",
+   "projectId": "p1",
+   "taskId": "k2",
+   "type": "evidence",
+   "message": "uploaded evidence “Figma_Wireframes_Export.png”",
+   "createdAt": "2026-10-25T14:00:09.135Z"
+  },
+  {
+   "id": "a63",
+   "userId": "u11",
+   "projectId": "p2",
+   "taskId": "k21",
+   "type": "evidence",
+   "message": "uploaded evidence “LitSurvey_ResumeAI.pdf”",
+   "createdAt": "2026-10-25T14:00:09.135Z"
+  },
+  {
+   "id": "a17",
+   "userId": "u1",
+   "projectId": "p1",
+   "taskId": "k2",
+   "type": "comment",
+   "message": "commented on “UI wireframes & design system”",
+   "createdAt": "2026-10-24T15:00:09.135Z"
+  },
+  {
+   "id": "a13",
+   "userId": "u2",
+   "projectId": "p1",
+   "taskId": "k2",
+   "type": "status",
+   "message": "moved “UI wireframes & design system” to In Progress",
+   "createdAt": "2026-10-21T17:00:09.135Z"
+  },
+  {
+   "id": "a61",
+   "userId": "u11",
+   "projectId": "p2",
+   "taskId": "k21",
+   "type": "status",
+   "message": "moved “Literature survey” to In Progress",
+   "createdAt": "2026-10-21T17:00:09.135Z"
+  },
+  {
+   "id": "a126",
+   "userId": "u14",
+   "projectId": "p4",
+   "taskId": "k42",
+   "type": "review",
+   "message": "marked evidence “search-ui.png” as Approved",
+   "createdAt": "2026-10-21T14:00:09.136Z"
+  },
+  {
+   "id": "a124",
+   "userId": "u9",
+   "projectId": "p4",
+   "taskId": "k42",
+   "type": "complete",
+   "message": "completed “Search & filter UI”",
+   "createdAt": "2026-10-20T17:00:09.136Z"
+  },
+  {
+   "id": "a125",
+   "userId": "u9",
+   "projectId": "p4",
+   "taskId": "k42",
+   "type": "evidence",
+   "message": "uploaded evidence “search-ui.png”",
+   "createdAt": "2026-10-20T14:00:09.136Z"
+  },
+  {
+   "id": "a123",
+   "userId": "u9",
+   "projectId": "p4",
+   "taskId": "k42",
+   "type": "status",
+   "message": "moved “Search & filter UI” to In Progress",
+   "createdAt": "2026-10-16T17:00:09.136Z"
+  },
+  {
+   "id": "a2",
+   "userId": "u11",
+   "projectId": "p2",
+   "type": "project",
+   "message": "created project “AI Resume Screening System”",
+   "createdAt": "2026-10-16T17:00:09.135Z"
+  },
+  {
+   "id": "a9",
+   "userId": "u13",
+   "projectId": "p1",
+   "taskId": "k1",
+   "type": "review",
+   "message": "marked evidence “SRS_SmartCampus_v1.2.pdf” as Approved",
+   "createdAt": "2026-10-16T14:00:09.135Z"
+  },
+  {
+   "id": "a7",
+   "userId": "u10",
+   "projectId": "p1",
+   "taskId": "k1",
+   "type": "complete",
+   "message": "completed “Requirement analysis & SRS document”",
+   "createdAt": "2026-10-15T17:00:09.135Z"
+  },
+  {
+   "id": "a8",
+   "userId": "u10",
+   "projectId": "p1",
+   "taskId": "k1",
+   "type": "evidence",
+   "message": "uploaded evidence “SRS_SmartCampus_v1.2.pdf”",
+   "createdAt": "2026-10-15T14:00:09.135Z"
+  },
+  {
+   "id": "a11",
+   "userId": "u10",
+   "projectId": "p1",
+   "taskId": "k1",
+   "type": "comment",
+   "message": "commented on “Requirement analysis & SRS document”",
+   "createdAt": "2026-10-14T15:00:09.135Z"
+  },
+  {
+   "id": "a10",
+   "userId": "u13",
+   "projectId": "p1",
+   "taskId": "k1",
+   "type": "comment",
+   "message": "commented on “Requirement analysis & SRS document”",
+   "createdAt": "2026-10-13T15:00:09.135Z"
+  },
+  {
+   "id": "a145",
+   "userId": "u11",
+   "projectId": "p2",
+   "type": "team",
+   "message": "added a member to Team Beta as Frontend Developer",
+   "createdAt": "2026-10-12T17:00:09.135Z"
+  },
+  {
+   "id": "a6",
+   "userId": "u10",
+   "projectId": "p1",
+   "taskId": "k1",
+   "type": "status",
+   "message": "moved “Requirement analysis & SRS document” to In Progress",
+   "createdAt": "2026-10-11T17:00:09.135Z"
+  },
+  {
+   "id": "a143",
+   "userId": "u11",
+   "projectId": "p2",
+   "type": "team",
+   "message": "added a member to Team Beta as ML Engineer",
+   "createdAt": "2026-10-11T17:00:09.135Z"
+  },
+  {
+   "id": "a144",
+   "userId": "u11",
+   "projectId": "p2",
+   "type": "team",
+   "message": "added a member to Team Beta as Backend Developer",
+   "createdAt": "2026-10-11T17:00:09.135Z"
+  },
+  {
+   "id": "a1",
+   "userId": "u10",
+   "projectId": "p1",
+   "type": "project",
+   "message": "created project “Smart Campus Navigation App”",
+   "createdAt": "2026-10-06T17:00:09.135Z"
+  },
+  {
+   "id": "a5",
+   "userId": "u10",
+   "projectId": "p1",
+   "taskId": "k1",
+   "type": "task",
+   "message": "created task “Requirement analysis & SRS document”",
+   "createdAt": "2026-10-06T17:00:09.135Z"
+  },
+  {
+   "id": "a121",
+   "userId": "u8",
+   "projectId": "p4",
+   "taskId": "k41",
+   "type": "complete",
+   "message": "completed “Catalogue database”",
+   "createdAt": "2026-10-05T17:00:09.136Z"
+  },
+  {
+   "id": "a120",
+   "userId": "u8",
+   "projectId": "p4",
+   "taskId": "k41",
+   "type": "status",
+   "message": "moved “Catalogue database” to In Progress",
+   "createdAt": "2026-10-01T17:00:09.136Z"
+  },
+  {
+   "id": "a138",
+   "userId": "u12",
+   "projectId": "p4",
+   "taskId": "k47",
+   "type": "complete",
+   "message": "completed “Requirement gathering”",
+   "createdAt": "2026-09-25T17:00:09.136Z"
+  },
+  {
+   "id": "a137",
+   "userId": "u12",
+   "projectId": "p4",
+   "taskId": "k47",
+   "type": "status",
+   "message": "moved “Requirement gathering” to In Progress",
+   "createdAt": "2026-09-21T17:00:09.136Z"
+  },
+  {
+   "id": "a4",
+   "userId": "u12",
+   "projectId": "p4",
+   "type": "project",
+   "message": "created project “E-Library Management Portal”",
+   "createdAt": "2026-09-16T17:00:09.135Z"
+  },
+  {
+   "id": "a146",
+   "userId": "u12",
+   "projectId": "p4",
+   "type": "team",
+   "message": "added a member to Team Delta as Backend Developer",
+   "createdAt": "2026-09-11T17:00:09.135Z"
+  },
+  {
+   "id": "a147",
+   "userId": "u12",
+   "projectId": "p4",
+   "type": "team",
+   "message": "added a member to Team Delta as Frontend Developer",
+   "createdAt": "2026-09-11T17:00:09.135Z"
+  },
+  {
+   "id": "a115",
+   "userId": "u13",
+   "projectId": "p3",
+   "taskId": "k36",
+   "type": "review",
+   "message": "marked evidence “Final_Report_Irrigation.pdf” as Approved",
+   "createdAt": "2026-08-25T14:00:09.136Z"
+  },
+  {
+   "id": "a113",
+   "userId": "u2",
+   "projectId": "p3",
+   "taskId": "k36",
+   "type": "complete",
+   "message": "completed “Final report & presentation”",
+   "createdAt": "2026-08-24T17:00:09.136Z"
+  },
+  {
+   "id": "a114",
+   "userId": "u2",
+   "projectId": "p3",
+   "taskId": "k36",
+   "type": "evidence",
+   "message": "uploaded evidence “Final_Report_Irrigation.pdf”",
+   "createdAt": "2026-08-24T14:00:09.136Z"
+  },
+  {
+   "id": "a112",
+   "userId": "u2",
+   "projectId": "p3",
+   "taskId": "k36",
+   "type": "status",
+   "message": "moved “Final report & presentation” to In Progress",
+   "createdAt": "2026-08-20T17:00:09.136Z"
+  },
+  {
+   "id": "a110",
+   "userId": "u13",
+   "projectId": "p3",
+   "taskId": "k35",
+   "type": "review",
+   "message": "marked evidence “field-test-report.pdf” as Approved",
+   "createdAt": "2026-08-12T14:00:09.135Z"
+  },
+  {
+   "id": "a108",
+   "userId": "u4",
+   "projectId": "p3",
+   "taskId": "k35",
+   "type": "complete",
+   "message": "completed “Field testing in campus garden”",
+   "createdAt": "2026-08-11T17:00:09.136Z"
+  },
+  {
+   "id": "a109",
+   "userId": "u4",
+   "projectId": "p3",
+   "taskId": "k35",
+   "type": "evidence",
+   "message": "uploaded evidence “field-test-report.pdf”",
+   "createdAt": "2026-08-11T14:00:09.135Z"
+  },
+  {
+   "id": "a107",
+   "userId": "u4",
+   "projectId": "p3",
+   "taskId": "k35",
+   "type": "status",
+   "message": "moved “Field testing in campus garden” to In Progress",
+   "createdAt": "2026-08-07T17:00:09.136Z"
+  },
+  {
+   "id": "a105",
+   "userId": "u13",
+   "projectId": "p3",
+   "taskId": "k34",
+   "type": "review",
+   "message": "marked evidence “dashboard.png” as Approved",
+   "createdAt": "2026-07-28T14:00:09.135Z"
+  },
+  {
+   "id": "a103",
+   "userId": "u1",
+   "projectId": "p3",
+   "taskId": "k34",
+   "type": "complete",
+   "message": "completed “Usage dashboard”",
+   "createdAt": "2026-07-27T17:00:09.135Z"
+  },
+  {
+   "id": "a104",
+   "userId": "u1",
+   "projectId": "p3",
+   "taskId": "k34",
+   "type": "evidence",
+   "message": "uploaded evidence “dashboard.png”",
+   "createdAt": "2026-07-27T14:00:09.135Z"
+  },
+  {
+   "id": "a102",
+   "userId": "u1",
+   "projectId": "p3",
+   "taskId": "k34",
+   "type": "status",
+   "message": "moved “Usage dashboard” to In Progress",
+   "createdAt": "2026-07-23T17:00:09.135Z"
+  },
+  {
+   "id": "a100",
+   "userId": "u1",
+   "projectId": "p3",
+   "taskId": "k33",
+   "type": "complete",
+   "message": "completed “MQTT data pipeline”",
+   "createdAt": "2026-07-07T17:00:09.135Z"
+  },
+  {
+   "id": "a99",
+   "userId": "u1",
+   "projectId": "p3",
+   "taskId": "k33",
+   "type": "status",
+   "message": "moved “MQTT data pipeline” to In Progress",
+   "createdAt": "2026-07-03T17:00:09.135Z"
+  },
+  {
+   "id": "a97",
+   "userId": "u3",
+   "projectId": "p3",
+   "taskId": "k32",
+   "type": "complete",
+   "message": "completed “Microcontroller firmware”",
+   "createdAt": "2026-06-27T17:00:09.135Z"
+  },
+  {
+   "id": "a96",
+   "userId": "u3",
+   "projectId": "p3",
+   "taskId": "k32",
+   "type": "status",
+   "message": "moved “Microcontroller firmware” to In Progress",
+   "createdAt": "2026-06-23T17:00:09.135Z"
+  },
+  {
+   "id": "a94",
+   "userId": "u13",
+   "projectId": "p3",
+   "taskId": "k31",
+   "type": "review",
+   "message": "marked evidence “circuit-diagram.pdf” as Approved",
+   "createdAt": "2026-06-07T14:00:09.135Z"
+  },
+  {
+   "id": "a92",
+   "userId": "u3",
+   "projectId": "p3",
+   "taskId": "k31",
+   "type": "complete",
+   "message": "completed “Sensor selection & circuit design”",
+   "createdAt": "2026-06-06T17:00:09.135Z"
+  },
+  {
+   "id": "a93",
+   "userId": "u3",
+   "projectId": "p3",
+   "taskId": "k31",
+   "type": "evidence",
+   "message": "uploaded evidence “circuit-diagram.pdf”",
+   "createdAt": "2026-06-06T14:00:09.135Z"
+  },
+  {
+   "id": "a91",
+   "userId": "u3",
+   "projectId": "p3",
+   "taskId": "k31",
+   "type": "status",
+   "message": "moved “Sensor selection & circuit design” to In Progress",
+   "createdAt": "2026-06-02T17:00:09.135Z"
+  },
+  {
+   "id": "a118",
+   "userId": "u10",
+   "projectId": "p3",
+   "taskId": "k37",
+   "type": "complete",
+   "message": "completed “Project planning & coordination”",
+   "createdAt": "2026-05-28T17:00:09.136Z"
+  },
+  {
+   "id": "a117",
+   "userId": "u10",
+   "projectId": "p3",
+   "taskId": "k37",
+   "type": "status",
+   "message": "moved “Project planning & coordination” to In Progress",
+   "createdAt": "2026-05-24T17:00:09.136Z"
+  },
+  {
+   "id": "a3",
+   "userId": "u10",
+   "projectId": "p3",
+   "type": "project",
+   "message": "created project “IoT Smart Irrigation System”",
+   "createdAt": "2026-05-19T17:00:09.135Z"
+  },
+  {
+   "id": "a142",
+   "userId": "u10",
+   "projectId": "p1",
+   "type": "team",
+   "message": "added a member to Team Alpha as Tester / QA",
+   "createdAt": "2026-05-19T17:00:09.135Z"
+  },
+  {
+   "id": "a139",
+   "userId": "u10",
+   "projectId": "p1",
+   "type": "team",
+   "message": "added a member to Team Alpha as Frontend Developer",
+   "createdAt": "2026-05-09T17:00:09.135Z"
+  },
+  {
+   "id": "a140",
+   "userId": "u10",
+   "projectId": "p1",
+   "type": "team",
+   "message": "added a member to Team Alpha as UI/UX Designer",
+   "createdAt": "2026-05-09T17:00:09.135Z"
+  },
+  {
+   "id": "a141",
+   "userId": "u10",
+   "projectId": "p1",
+   "type": "team",
+   "message": "added a member to Team Alpha as Backend Developer",
+   "createdAt": "2026-05-09T17:00:09.135Z"
+  }
+ ],
+ "notifications": [
+  {
+   "id": "n1",
+   "read": false,
+   "userId": "u1",
+   "title": "Deadline approaching",
+   "message": "“Campus map integration” is due in 5 days.",
+   "type": "deadline",
+   "link": "tasks/k5",
+   "createdAt": "2026-12-05T14:00:09.136Z"
+  },
+  {
+   "id": "n2",
+   "read": false,
+   "userId": "u1",
+   "title": "Task overdue",
+   "message": "“Feedback form & ratings” passed its deadline.",
+   "type": "overdue",
+   "link": "tasks/k12",
+   "createdAt": "2026-12-05T12:00:09.136Z"
+  },
+  {
+   "id": "n3",
+   "read": false,
+   "userId": "u1",
+   "title": "New comment",
+   "message": "Ananya Iyer commented on “Campus map integration”.",
+   "type": "comment",
+   "link": "tasks/k5",
+   "createdAt": "2026-12-04T17:00:09.136Z"
+  },
+  {
+   "id": "n4",
+   "read": true,
+   "userId": "u1",
+   "title": "Evidence approved",
+   "message": "Dr. Kavitha Rao approved “notice-board-pr-link.txt”.",
+   "type": "review",
+   "link": "tasks/k7",
+   "createdAt": "2026-11-25T17:00:09.136Z"
+  },
+  {
+   "id": "n5",
+   "read": true,
+   "userId": "u1",
+   "title": "Task assigned",
+   "message": "You were assigned “Feedback form & ratings”.",
+   "type": "assign",
+   "link": "tasks/k12",
+   "createdAt": "2026-11-21T17:00:09.136Z"
+  },
+  {
+   "id": "n6",
+   "read": false,
+   "userId": "u10",
+   "title": "Task overdue",
+   "message": "“Accessibility audit” (Priya Nair) is 3 days overdue.",
+   "type": "overdue",
+   "link": "tasks/k8",
+   "createdAt": "2026-12-05T15:00:09.136Z"
+  },
+  {
+   "id": "n7",
+   "read": false,
+   "userId": "u10",
+   "title": "Evidence uploaded",
+   "message": "Aarav Sharma uploaded “map-progress-screenshot.png”.",
+   "type": "evidence",
+   "link": "tasks/k5",
+   "createdAt": "2026-12-04T17:00:09.136Z"
+  },
+  {
+   "id": "n8",
+   "read": false,
+   "userId": "u10",
+   "title": "Evidence needs revision",
+   "message": "Dr. Kavitha Rao requested changes on “auth-module-demo.mp4”.",
+   "type": "review",
+   "link": "tasks/k4",
+   "createdAt": "2026-11-16T17:00:09.136Z"
+  },
+  {
+   "id": "n9",
+   "read": true,
+   "userId": "u10",
+   "title": "Task blocked",
+   "message": "“Push notifications for events” is marked Blocked.",
+   "type": "blocked",
+   "link": "tasks/k13",
+   "createdAt": "2026-12-02T17:00:09.136Z"
+  },
+  {
+   "id": "n10",
+   "read": false,
+   "userId": "u13",
+   "title": "Evidence awaiting review",
+   "message": "3 evidence files from Team Alpha and Team Beta are waiting for your review.",
+   "type": "evidence",
+   "link": "evidence",
+   "createdAt": "2026-12-05T13:00:09.136Z"
+  },
+  {
+   "id": "n11",
+   "read": false,
+   "userId": "u13",
+   "title": "Overdue tasks",
+   "message": "Team Beta has an overdue task: “REST API layer”.",
+   "type": "overdue",
+   "link": "tasks/k27",
+   "createdAt": "2026-12-04T17:00:09.136Z"
+  },
+  {
+   "id": "n12",
+   "read": true,
+   "userId": "u13",
+   "title": "Project completed",
+   "message": "Team Alpha completed “IoT Smart Irrigation System”.",
+   "type": "complete",
+   "link": "completion",
+   "createdAt": "2026-08-26T17:00:09.136Z"
+  },
+  {
+   "id": "n13",
+   "read": false,
+   "userId": "u3",
+   "title": "Evidence needs revision",
+   "message": "Please show the password reset email in the demo.",
+   "type": "review",
+   "link": "tasks/k4",
+   "createdAt": "2026-11-16T17:00:09.136Z"
+  },
+  {
+   "id": "n14",
+   "read": false,
+   "userId": "u2",
+   "title": "Task overdue",
+   "message": "“Accessibility audit” passed its deadline.",
+   "type": "overdue",
+   "link": "tasks/k8",
+   "createdAt": "2026-12-05T11:00:09.136Z"
+  },
+  {
+   "id": "n15",
+   "read": false,
+   "userId": "u11",
+   "title": "Task overdue",
+   "message": "“REST API layer” (Meera Joshi) is overdue.",
+   "type": "overdue",
+   "link": "tasks/k27",
+   "createdAt": "2026-12-05T11:00:09.136Z"
+  }
+ ],
+ "generatedOn": "2026-12-05"
+}

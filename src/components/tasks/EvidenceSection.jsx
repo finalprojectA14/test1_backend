@@ -6,6 +6,9 @@ import { MAX_EVIDENCE_MB } from '../../utils/constants';
 import { Modal } from '../common/Modal';
 import { Field } from '../common/Field';
 import { ReviewBadge } from '../common/Badges';
+import { isApiEnabled } from '../../services/api';
+import { taskService } from '../../services/taskService';
+import { useToast } from '../../hooks/useToast';
 
 const fileIcon = (type = '', name = '') => {
   if (type.startsWith('image/')) return 'bi-file-earmark-image';
@@ -39,6 +42,7 @@ export function EvidenceSection({ task, canUpload, canReview, canRemove }) {
             </div>
             {ev.note && <div className="small mt-1">{ev.note}</div>}
             {ev.link && <a href={ev.link} target="_blank" rel="noreferrer" className="small d-inline-flex gap-1 mt-1"><i className="bi bi-box-arrow-up-right" /> Open link</a>}
+            {ev.hasFile && <DownloadEvidence task={task} ev={ev} spaced={Boolean(ev.link)} />}
             {ev.reviewComment && (
               <div className="tn-callout info mt-2 py-2"><i className="bi bi-chat-quote" /><div><strong>{usersById[ev.reviewedBy]?.name}:</strong> {ev.reviewComment}</div></div>
             )}
@@ -57,6 +61,26 @@ export function EvidenceSection({ task, canUpload, canReview, canRemove }) {
       <UploadEvidenceModal open={uploadOpen} onClose={() => setUploadOpen(false)} task={task} />
       <ReviewEvidenceModal key={reviewing?.id || "none"} evidence={reviewing} onClose={() => setReviewing(null)} task={task} />
     </div>
+  );
+}
+
+function DownloadEvidence({ task, ev, spaced }) {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const download = async () => {
+    setBusy(true);
+    try {
+      await taskService.downloadEvidence(task.id, ev);
+    } catch (err) {
+      toast.error(err.message || 'The file could not be downloaded.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <button type="button" className={`btn btn-link btn-sm p-0 small d-inline-flex gap-1 mt-1 text-decoration-none ${spaced ? 'ms-3' : ''}`} disabled={busy} onClick={download}>
+      <i className="bi bi-download" /> Download
+    </button>
   );
 }
 
@@ -120,7 +144,7 @@ export function UploadEvidenceModal({ open, onClose, task }) {
       )}
     >
       <form id="evidence-form" onSubmit={submit} noValidate>
-        <p className="small tn-muted">For <strong>{task.title}</strong>. In demo mode only the file name and size are saved – the file itself stays on your device.</p>
+        <p className="small tn-muted">For <strong>{task.title}</strong>. {isApiEnabled ? 'The file is uploaded securely and your team leader and faculty guide are notified.' : 'In demo mode only the file name and size are saved – the file itself stays on your device.'}</p>
         <div
           className={`tn-dropzone mb-2 ${drag ? 'drag' : ''}`}
           role="button"

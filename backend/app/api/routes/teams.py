@@ -1,0 +1,133 @@
+from fastapi import APIRouter
+from sqlalchemy import func, select
+
+from app.api.deps import DB, CurrentUser, LeaderUser
+from app.core.errors import AppError
+from app.models import Team, TeamMember, User
+from app.schemas.team import MemberAdd, MemberRoleUpdate, TeamCreate, TeamOut, TeamUpdate
+from app.services import access
+from app.services.events import active_project_id, log_activity, notify
+
+router = APIRouter(prefix="/teams", tags=["teams"])
+
+
+def _faculty_or_422(db, faculty_id: str) -> User:
+    faculty = db.get(User, faculty_id)
+    if not faculty or faculty.role != "faculty" or not faculty.is_active:
+        raise AppError("Choose a valid faculty guide.", 422)
+    return faculty
+
+
+@router.get("", response_model=list[TeamOut])
+def list_teams(db: DB, user: CurrentUser):
+    ids = access.visible_team_ids(db, user)
+    if not ids:
+        return []
+    return db.scalars(select(Team).where(Team.id.in_(ids)).order_by(Team.created_at.desc())).all()
+
+
+@router.get("/{team_id}", response_model=TeamOut)
+def get_team(team_id: str, db: DB, user: CurrentUser):
+    team = access.get_team_or_404(db, team_id)
+    access.ensure_view_team(db, user, team)
+    return team
+
+
+@router.post("", response_model=TeamOut, status_code=201)
+def create_team(body: TeamCreate, db: DB, user: LeaderUser):
+    _faculty_or_422(db, body.faculty_id)
+    team = Team(name=body.name.strip(), description=body.description.strip(), leader_id=user.id, faculty_id=body.faculty_id)
+    team.members.append(TeamMember(user_id=user.id, role="Team Leader"))
+    db.add(team)
+    db.flush()
+    log_activity(db, user_id=user.id, type="team", message=f"created team “{team.name}”")
+    notify(db, user_id=body.faculty_id, title="New team assigned", message=f"You are now the guide for {team.name}.", link=f"teams/{team.id}")
+    db.commit()
+    return team
+
+
+@router.put("/{team_id}", response_model=TeamOut)
+def update_team(team_id: str, body: TeamUpdate, db: DB, user: CurrentUser):
+    team = access.get_team_or_404(db, team_id)
+    access.ensure_view_team(db, user, team)
+    access.ensure_team_leader(user, team)
+    if body.name is not None:
+        team.name = body.name.strip()
+    if body.description is not None:
+        team.description = body.description.strip()
+    if body.faculty_id is not None and body.faculty_id != team.faculty_id:
+        _faculty_or_422(db, body.faculty_id)
+        team.faculty_id = body.faculty_id
+        notify(db, user_id=body.faculty_id, title="New team assigned", message=f"You are now the guide for {team.name}.", link=f"teams/{team.id}")
+    log_activity(db, user_id=user.id, project_id=active_project_id(db, team.id), type="team", message=f"updated team “{team.name}”")
+    db.commit()
+    return team
+
+
+@router.post("/{team_id}/members", response_model=TeamOut, status_code=201)
+def add_member(team_id: str, body: MemberAdd, db: DB, user: CurrentUser):
+    team = access.get_team_or_404(db, team_id)
+    access.ensure_view_team(db, user, team)
+    access.ensure_team_leader(user, team)
+    if body.role.strip().lower() == "team leader":
+        raise AppError("A team has exactly one leader.", 422)
+    if body.mode == "new":
+        email = body.email.strip().lower()
+        if db.scalar(select(User.id).where(func.lower(User.email) == email)):
+            raise AppError("An account with this email already exists. Add them as an existing student instead.", 409)
+        # No password yet: the student sets one with "Forgot password".
+        member = User(name=body.name.strip(), email=email, password_hash=None, role="student", department=body.department.strip(), skills=[])
+        db.add(member)
+        db.flush()
+    else:
+        member = db.get(User, body.user_id)
+        if not member or not member.is_active or member.role != "student":
+            raise AppError("Choose a valid student.", 422)
+    if access.is_member(team, member.id):
+        raise AppError("This student is already in the team.", 409)
+    team.members.append(TeamMember(user_id=member.id, role=body.role.strip()))
+    log_activity(db, user_id=user.id, project_id=active_project_id(db, team.id), type="team", message=f"added {member.name} to {team.name} as {body.role.strip()}")
+    notify(db, user_id=member.id, title="Added to a team", message=f"You joined {team.name} as {body.role.strip()}.", link="dashboard")
+    db.commit()
+    db.refresh(team)
+    return team
+
+
+@router.delete("/{team_id}/members/{user_id}", response_model=TeamOut)
+def remove_member(team_id: str, user_id: str, db: DB, user: CurrentUser):
+    team = access.get_team_or_404(db, team_id)
+    access.ensure_view_team(db, user, team)
+    access.ensure_team_leader(user, team)
+    if team.leader_id == user_id:
+        raise AppError("The team leader cannot be removed.", 400)
+    link = next((m for m in team.members if m.user_id == user_id), None)
+    if not link:
+        raise AppError("This person is not in the team.", 404)
+    team.members.remove(link)
+    member = db.get(User, user_id)
+    log_activity(db, user_id=user.id, project_id=active_project_id(db, team.id), type="team", message=f"removed {member.name if member else 'a member'} from {team.name}")
+    notify(db, user_id=user_id, title="Removed from team", message=f"You are no longer a member of {team.name}.")
+    db.commit()
+    db.refresh(team)
+    return team
+
+
+@router.patch("/{team_id}/members/{user_id}", response_model=TeamOut)
+def update_member_role(team_id: str, user_id: str, body: MemberRoleUpdate, db: DB, user: CurrentUser):
+    team = access.get_team_or_404(db, team_id)
+    access.ensure_view_team(db, user, team)
+    access.ensure_team_leader(user, team)
+    link = next((m for m in team.members if m.user_id == user_id), None)
+    if not link:
+        raise AppError("This person is not in the team.", 404)
+    role = body.role.strip()
+    if team.leader_id == user_id:
+        raise AppError("The team leader's role can't be changed.", 400)
+    if role.lower() == "team leader":
+        raise AppError("A team has exactly one leader.", 422)
+    link.role = role
+    member = db.get(User, user_id)
+    log_activity(db, user_id=user.id, project_id=active_project_id(db, team.id), type="team", message=f"changed {member.name}’s role to {role}")
+    notify(db, user_id=user_id, title="Role updated", message=f"Your role in {team.name} is now {role}.")
+    db.commit()
+    return team

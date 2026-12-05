@@ -60,6 +60,16 @@ export const authService = {
     });
   },
 
+  /** Live API only: completes the reset with the token from the emailed link. */
+  resetPassword(token, password) {
+    return request({
+      api: () => api.post('/auth/reset-password', { token, password }),
+      mock: () => {
+        throw new ServiceError('Password reset links work only when a backend is connected.', 400);
+      },
+    });
+  },
+
   updateProfile(userId, values) {
     return request({
       api: () => api.put(`/users/${userId}`, values),

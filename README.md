@@ -2,7 +2,7 @@
 
 A complete, responsive **frontend** for TaskNest: student teams create academic projects, manage members, assign tasks with priorities, deadlines, dependencies and subtasks, submit evidence, and track progress and individual contribution. Faculty guides monitor every team, review evidence and produce final contribution summaries.
 
-> **Frontend only.** There is no backend, database or real authentication. Everything runs in the browser using sample data persisted to `localStorage`. The service layer is built on Axios so a REST backend can be connected later by setting one environment variable.
+> **Two modes.** By default everything runs in the browser using sample data persisted to `localStorage` (demo mode – this is what the GitHub Pages site shows). Set `VITE_API_BASE_URL` to switch the same UI to the **FastAPI + MySQL backend in [`backend/`](backend/README.md)**, with real accounts, JWT authentication and server-side permissions.
 
 ---
 
@@ -147,12 +147,12 @@ Page → DataContext action → service (e.g. taskService.create) → request({ 
    ```
 
    ```
-   VITE_API_BASE_URL=http://localhost:8080/api
+   VITE_API_BASE_URL=http://localhost:8000/api
    ```
 
 2. Restart `npm run dev`. Every service now sends real HTTP requests. The top bar badge changes from **Demo data** to **Live API**, and the demo-account buttons are hidden.
 
-3. Implement these endpoints (or adjust the paths in the service files):
+3. The backend in [`backend/`](backend/README.md) implements these endpoints (see its README for setup):
 
 | Service | Endpoints |
 |---|---|
