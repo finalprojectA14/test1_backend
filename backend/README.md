@@ -10,7 +10,7 @@ REST backend for the TaskNest React frontend in the repository root. It replaces
 | Migrations | Alembic |
 | Validation | Pydantic v2 (camelCase JSON, same shapes as the frontend) |
 | Auth | JWT (PyJWT, HS256) + bcrypt password hashing |
-| API testing | pytest (47 tests) and a Postman collection (56 requests, run with Newman) |
+| API testing | pytest (62 tests, 96% coverage) and a Postman collection (56 requests, run with Newman) |
 
 ## Quick start (local)
 
@@ -98,13 +98,14 @@ The script prompts for the password, so it never appears in shell history.
 |---|---|---|
 | `ENVIRONMENT` | `development` | Set `production` to disable `/docs`. The app refuses to start in production with the placeholder secret. |
 | `DATABASE_URL` | local `tasknest` DB | `mysql+pymysql://user:password@host:3306/tasknest?charset=utf8mb4` |
-| `SECRET_KEY` | placeholder | Signs JWTs. Use a long random value. Never commit it. |
+| `SECRET_KEY` | placeholder | Signs JWTs. At least 32 characters of random text. Never commit it. |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `480` | Session length. After it expires the frontend signs the user out automatically. |
 | `CORS_ORIGINS` | `http://localhost:5173,http://localhost:4173` | Comma-separated list of frontend origins allowed to call the API. |
 | `UPLOAD_DIR` | `uploads` | Evidence files are stored here, relative to `backend/`. |
 | `MAX_UPLOAD_MB` | `10` | Maximum evidence file size. |
 | `FRONTEND_URL` | `http://localhost:5173` | Used to build password-reset links. |
 | `BCRYPT_ROUNDS` | `12` | Lowered only in tests to make them faster. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_STARTTLS` | empty / `587` | Optional. When `SMTP_HOST` is set, password-reset links are emailed (Python's built-in `smtplib`); otherwise they are written to the server log. |
 
 ## Endpoints
 
@@ -168,7 +169,9 @@ Errors always come back as `{ "message": "...", "errors"?: [...] }`, which the f
 - Login gives the same error and similar timing for unknown emails and wrong passwords.
 - Forgot-password returns the same response whether or not the email exists.
 - Reset tokens are random, stored only as SHA-256 hashes, single-use, and expire after 30 minutes.
-- **Reset emails:** no email service is part of the agreed stack yet, so the reset link is written to the server log. Connecting an email provider is a Phase 3 item.
+- **Reset emails:** sent over SMTP when `SMTP_HOST` is configured; otherwise the link is written to the server log.
+- **Rate limiting:** login is limited to 10 attempts per email and IP and 50 per IP every 15 minutes; forgot-password to 5 per IP per hour (`429` with `Retry-After`). Limits are kept in memory per worker process.
+- **Headers:** `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, and HSTS in production. Unexpected errors return a generic `500` message; details go only to the server log.
 - **Evidence uploads:**
   - Extensions must be on an allow-list.
   - The size limit is checked while streaming the upload.
@@ -195,6 +198,19 @@ npx newman run postman/TaskNest.postman_collection.json -e postman/TaskNest.loca
 
 The collection is generated from `postman/build_collection.py`. Edit that file and run `python postman/build_collection.py` to regenerate it.
 
+## Performance
+
+Measured locally on 4 CPUs with MySQL 8 and the demo data (the load generator shared the same CPUs):
+
+| Check | Result |
+|---|---|
+| Queries for `GET /api/tasks` | 8, constant for any number of tasks (was 84–120 before batched loading) |
+| Queries for project contribution | 11 (was 59) |
+| 2,000 mixed requests, 20 concurrent, 1 worker | about 140 req/s, p95 200 ms, 0 errors |
+| Same with `--workers 4` | about 280 req/s, p95 158 ms, 0 errors |
+
+JSON responses over 1 KB are gzip-compressed. Timestamps are stored with microsecond precision (migration `0002`), so events created in the same second keep their order.
+
 ## Project structure
 
 ```
@@ -210,7 +226,7 @@ backend/
 │   ├── services/          access rules, activity/notifications, progress formulas, file storage, serializers
 │   ├── seed/              demo data (exported from the frontend's mockData.js) + loader
 │   └── scripts/           create_user (faculty accounts)
-├── alembic/               migrations (0001 = initial schema)
+├── alembic/               migrations (0001 initial schema, 0002 microsecond timestamps)
 ├── postman/               collection, environment, fixture file
 ├── tests/                 pytest suite
 ├── requirements.txt       runtime dependencies (pinned)

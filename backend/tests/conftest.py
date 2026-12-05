@@ -25,6 +25,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from app.core.config import BACKEND_DIR
+from app.core.ratelimit import login_ip_limiter, login_limiter, reset_limiter
 from app.db.base import Base
 from app.db.session import SessionLocal, engine
 from app.main import app
@@ -48,6 +49,8 @@ def migrated_db():
 
 @pytest.fixture(autouse=True)
 def seeded(migrated_db):
+    for limiter in (login_limiter, login_ip_limiter, reset_limiter):
+        limiter.reset()
     with SessionLocal() as db:
         wipe(db)
         load(db, SEED)

@@ -6,4 +6,17 @@ export default defineConfig({
   base: process.env.BASE_PATH || '/',
   plugins: [react()],
   server: { port: 5173, open: false },
+  build: {
+    rolldownOptions: {
+      output: {
+        // Libraries change rarely: keep them in their own long-cached file so app updates download less.
+        codeSplitting: {
+          groups: [
+            { name: 'react-vendor', test: /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/, priority: 2 },
+            { name: 'vendor', test: /node_modules[\\/]/, priority: 1 },
+          ],
+        },
+      },
+    },
+  },
 });

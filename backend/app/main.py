@@ -6,7 +6,9 @@ Docs:         http://localhost:8000/docs
 import logging
 
 from fastapi import FastAPI
+from fastapi import Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from sqlalchemy import text
 
 from app.api.routes import activities, auth, notifications, progress, projects, reports, tasks, teams, users
@@ -35,6 +37,19 @@ def create_app() -> FastAPI:
         allow_headers=["Authorization", "Content-Type", "Accept"],
         expose_headers=["Content-Disposition"],
     )
+    # Compress larger JSON responses (task and activity lists) – typically 70-85% smaller.
+    app.add_middleware(GZipMiddleware, minimum_size=1024)
+
+    @app.middleware("http")
+    async def security_headers(request: Request, call_next):
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "no-referrer")
+        if settings.is_production:
+            response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+        return response
+
     register_error_handlers(app)
     for module in (auth, users, teams, projects, tasks, notifications, activities, progress, reports):
         app.include_router(module.router, prefix="/api")

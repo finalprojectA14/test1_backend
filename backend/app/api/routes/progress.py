@@ -3,7 +3,7 @@ from sqlalchemy import select
 
 from app.api.deps import DB, CurrentUser
 from app.core.errors import AppError
-from app.models import Activity, Task, User
+from app.models import TASK_LOAD_OPTIONS, Activity, Task, User
 from app.schemas.misc import MemberMetricsOut, TaskStatsOut
 from app.services import access
 from app.services.progress import member_metrics, task_stats, team_contribution
@@ -13,7 +13,7 @@ router = APIRouter(prefix="/progress", tags=["progress"])
 
 
 def project_tasks(db, project_id: str) -> list[Task]:
-    return list(db.scalars(select(Task).where(Task.project_id == project_id)))
+    return list(db.scalars(select(Task).where(Task.project_id == project_id).options(*TASK_LOAD_OPTIONS)))
 
 
 def project_contribution_rows(db, project) -> list[dict]:
@@ -48,7 +48,7 @@ def member_progress(member_id: str, db: DB, user: CurrentUser):
         tasks = list(db.scalars(access.visible_task_query(db, user)))
     else:
         project_ids = access.visible_project_ids(db, user)
-        tasks = list(db.scalars(select(Task).where(Task.project_id.in_(project_ids)))) if project_ids else []
+        tasks = list(db.scalars(select(Task).where(Task.project_id.in_(project_ids)).options(*TASK_LOAD_OPTIONS))) if project_ids else []
         if not any(t.assignee_id == member_id for t in tasks) and not _shares_team(db, user, member_id):
             raise AppError("User not found.", 404)
     activities = list(db.scalars(select(Activity).where(Activity.user_id == member_id)))

@@ -1,8 +1,9 @@
 """ORM → response-schema conversion for objects with computed fields."""
 from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 from sqlalchemy.orm import Session
 
-from app.models import Task, User
+from app.models import TASK_LOAD_OPTIONS, Task, User
 from app.schemas.task import CommentOut, EvidenceOut, SubtaskOut, TaskOut
 from app.schemas.user import UserPrivate
 from app.services.progress import effective_status
@@ -13,7 +14,7 @@ def task_index(db: Session, tasks: list[Task]) -> dict[str, Task]:
     by_id = {t.id: t for t in tasks}
     missing = {d for t in tasks for d in t.dependency_ids if d not in by_id}
     if missing:
-        by_id.update({t.id: t for t in db.scalars(select(Task).where(Task.id.in_(missing)))})
+        by_id.update({t.id: t for t in db.scalars(select(Task).where(Task.id.in_(missing)).options(selectinload(Task.dependency_links)))})
     return by_id
 
 

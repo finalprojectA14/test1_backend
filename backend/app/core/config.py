@@ -22,12 +22,19 @@ class Settings(BaseSettings):
     max_upload_mb: int = 10
     frontend_url: str = "http://localhost:5173"
     bcrypt_rounds: int = 12
+    # Optional SMTP for password-reset emails (Python's built-in smtplib; no extra dependency).
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_from: str = ""
+    smtp_starttls: bool = True
 
     @field_validator("secret_key")
     @classmethod
     def _secret_long_enough(cls, v: str) -> str:
-        if len(v) < 16:
-            raise ValueError("SECRET_KEY must be at least 16 characters")
+        if len(v) < 32:  # HS256 keys should be at least 32 bytes
+            raise ValueError("SECRET_KEY must be at least 32 characters")
         return v
 
     @property

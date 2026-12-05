@@ -10,7 +10,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
-from app.models import Project, Task, Team, TeamMember, User
+from app.models import TASK_LOAD_OPTIONS, Project, Task, Team, TeamMember, User
 
 FORBIDDEN = "You don't have permission to do that."
 
@@ -34,7 +34,7 @@ def visible_task_query(db: Session, user: User):
     cond = Task.assignee_id == user.id
     if project_ids:
         cond = or_(cond, Task.project_id.in_(project_ids))
-    return select(Task).where(cond)
+    return select(Task).where(cond).options(*TASK_LOAD_OPTIONS)
 
 
 def team_of_project(db: Session, project: Project) -> Team:
@@ -59,7 +59,7 @@ def get_project_or_404(db: Session, project_id: str) -> Project:
 
 
 def get_task_or_404(db: Session, task_id: str) -> Task:
-    task = db.get(Task, task_id)
+    task = db.get(Task, task_id, options=TASK_LOAD_OPTIONS)
     if not task:
         raise AppError("Task not found.", 404)
     return task
