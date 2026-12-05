@@ -46,7 +46,8 @@ jobs:
           curl -fsS http://localhost:8080/leader/dashboard | grep -q '<div id="root">'
           js=$(curl -fsS http://localhost:8080/ | grep -o '/assets/index-[^"]*\.js' | head -1)
           curl -fsSI "http://localhost:8080$js" | grep -qi 'cache-control: public, immutable'
-          curl -fsS "http://localhost:8080$js" | grep -q '"/api"' || curl -fsS "http://localhost:8080$js" | grep -q "/api"
+          # The build must point at the same-origin API (the minifier writes the string as `/api`).
+          docker compose exec -T web sh -c 'grep -lF "\`/api\`" /usr/share/nginx/html/assets/*.js'
 
       - name: Postman collection through Nginx
         run: >
