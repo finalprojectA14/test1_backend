@@ -7,7 +7,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:vercel": "VITE_API_BASE_URL=${VITE_API_BASE_URL:-/api} VITE_MAX_UPLOAD_MB=${VITE_MAX_UPLOAD_MB:-4} vite build"
   },
   "dependencies": {
     "axios": "^1.22.0",

@@ -210,7 +210,7 @@ Page → DataContext action → service (e.g. taskService.create) → request({ 
 | activityService | `GET /activities` |
 | progressService | `GET /progress/projects/:id`, `GET /progress/projects/:id/contribution`, `GET /progress/members/:id` |
 
-**Deployment:** see [`deploy/DEPLOYMENT.md`](deploy/DEPLOYMENT.md) for Docker Compose, hosting platforms and connecting this GitHub Pages site to a hosted API.
+**Deployment:** see [`deploy/DEPLOYMENT.md`](deploy/DEPLOYMENT.md) for Docker Compose, hosting platforms and connecting this GitHub Pages site to a hosted API, and [`deploy/VERCEL.md`](deploy/VERCEL.md) for hosting on Vercel with TiDB Cloud and Vercel Blob.
 
 **Response shapes:** match the objects in `src/data/mockData.js`. For example, a task has `id`, `projectId`, `title`, `description`, `assigneeId`, `priority`, `deadline` (`yyyy-mm-dd`), `status`, `dependencies[]`, `subtasks[]`, `evidence[]`, `comments[]`, `createdBy`, `createdAt`, `updatedAt` and `completedAt`.
 

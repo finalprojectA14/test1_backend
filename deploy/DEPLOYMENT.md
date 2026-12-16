@@ -4,6 +4,7 @@ Production-ready files are in place, but **nothing is hosted yet**. This guide c
 
 - **A. One server with Docker Compose.** Your own VPS or a college server. Everything runs on one machine.
 - **B. A hosting platform that deploys Docker images.** For example Railway or Render, with a managed MySQL database.
+- **C. Vercel + TiDB Cloud + Vercel Blob.** No server to manage. See **[VERCEL.md](VERCEL.md)**.
 
 GitHub Pages keeps serving the **demo** version until you connect it to a hosted API (see [Connect the GitHub Pages site](#connect-the-github-pages-site-to-a-hosted-api)).
 

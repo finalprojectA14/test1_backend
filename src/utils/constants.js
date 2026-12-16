@@ -27,7 +27,11 @@ export const REVIEW_STAGES = ['Review 0', 'Review 1', 'Review 2', 'Review 3', 'F
 export const REVIEW_STATUSES = ['Scheduled', 'Completed', 'Postponed'];
 export const REVIEW_MODES = ['Offline', 'Online'];
 export const REVIEW_ATTACHMENT_KINDS = ['Presentation', 'Report', 'Abstract', 'Minutes of meeting', 'Other'];
-export const MAX_REVIEW_FILE_MB = 10; // matches the backend's MAX_UPLOAD_MB default
+// Largest file the UI accepts. Set VITE_MAX_UPLOAD_MB to match the backend's MAX_UPLOAD_MB
+// (Vercel functions accept request bodies of about 4.5 MB, so the Vercel build uses 4).
+const envUploadMb = Number(import.meta.env.VITE_MAX_UPLOAD_MB);
+export const MAX_UPLOAD_MB = envUploadMb > 0 ? envUploadMb : 10;
+export const MAX_REVIEW_FILE_MB = MAX_UPLOAD_MB;
 
 export const SUGGESTION_VISIBILITY = {
   team: { label: 'Whole team', icon: 'bi-people', tone: 'primary' },
@@ -87,4 +91,4 @@ export const STORAGE_KEYS = {
   SIDEBAR: 'tasknest.sidebar.v1',
 };
 
-export const MAX_EVIDENCE_MB = 10;
+export const MAX_EVIDENCE_MB = MAX_UPLOAD_MB;

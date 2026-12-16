@@ -15,3 +15,7 @@ __pycache__/
 .pytest_cache/
 .coverage
 htmlcov/
+
+# Vercel CLI link folder and pulled env files
+.vercel
+.env*.local

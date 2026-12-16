@@ -1,5 +1,4 @@
 from fastapi import APIRouter, File, Form, UploadFile
-from fastapi.responses import FileResponse
 from sqlalchemy import delete, select
 
 from app.api.deps import DB, CurrentUser
@@ -297,10 +296,7 @@ def download_evidence(task_id: str, evidence_id: str, db: DB, user: CurrentUser)
     ev = _get_child(task.evidence, evidence_id, "Evidence")
     if not ev.stored_path:
         raise AppError("This evidence is a link, not a file.", 404)
-    path = files.absolute_path(ev.stored_path)
-    if not path.is_file():
-        raise AppError("The file is missing on the server.", 404)
-    return FileResponse(path, media_type=ev.content_type, filename=ev.name, headers={"X-Content-Type-Options": "nosniff"})
+    return files.file_response(ev.stored_path, filename=ev.name, media_type=ev.content_type)
 
 
 @router.patch("/{task_id}/evidence/{evidence_id}/review", response_model=TaskOut)

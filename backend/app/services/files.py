@@ -1,16 +1,28 @@
-"""Evidence file storage on local disk.
+"""Evidence and review file storage.
 
-Files are stored as UPLOAD_DIR/<task_id>/<random>.<ext>; the user's filename is never used in the path.
+Two backends, chosen by settings.storage:
+  * "local" – files on disk under UPLOAD_DIR (Docker / a normal server).
+  * "blob"  – a private Vercel Blob store (Vercel hosting, where the disk is read-only).
+
+Either way a file is identified by a relative key "<folder>/<random>.<ext>" stored in the database;
+the user's filename is never used in the key. Downloads always go through the API's permission checks
+(blobs are private, so their URLs are never handed to the browser).
 """
+import logging
 import mimetypes
 import shutil
 import uuid
 from pathlib import Path, PurePath
+from urllib.parse import quote
 
 from fastapi import UploadFile
+from fastapi.responses import FileResponse, Response
+from starlette.concurrency import run_in_threadpool
 
 from app.core.config import get_settings
 from app.core.errors import AppError
+
+log = logging.getLogger(__name__)
 
 ALLOWED_EXTENSIONS = {
     ".pdf", ".doc", ".docx", ".ppt", ".pptx", ".xls", ".xlsx", ".csv", ".txt", ".md",
@@ -25,20 +37,70 @@ def safe_display_name(filename: str | None) -> str:
     return "".join(c for c in name if c.isprintable())[:200]
 
 
-async def save_upload(task_id: str, upload: UploadFile) -> tuple[str, str, int, str]:
-    """Returns (display_name, relative_stored_path, size, content_type).
+def review_folder(review_id: str) -> str:
+    return f"review-{review_id}"
 
-    task_id is the storage folder name: a task id, or "review-<id>" for review attachments.
+
+# ---------------------------------------------------------------- Vercel Blob helpers
+
+def _blob():
+    """Imported lazily so the local/Docker setup never needs the vercel-blob package."""
+    try:
+        from vercel.blob import sync as blob_sync
+        from vercel.blob import errors as blob_errors
+    except ImportError as exc:  # pragma: no cover - configuration error
+        raise AppError("File storage is not available on this server.", 503) from exc
+    return blob_sync, blob_errors
+
+
+def _blob_key(rel: str) -> str:
+    return f"{get_settings().blob_prefix.strip('/')}/{rel}"
+
+
+def _blob_folder_prefix(folder: str) -> str:
+    return _blob_key(folder).rstrip("/") + "/"
+
+
+# ---------------------------------------------------------------- public API
+
+async def save_upload(folder: str, upload: UploadFile) -> tuple[str, str, int, str]:
+    """Validate and store an upload. Returns (display_name, relative_key, size, content_type).
+
+    folder is a task id, or "review-<id>" for review attachments.
     """
     settings = get_settings()
     name = safe_display_name(upload.filename)
     ext = Path(name).suffix.lower()
     if ext not in ALLOWED_EXTENSIONS:
         raise AppError(f"Files of type '{ext or 'unknown'}' are not allowed.", 415)
+    if settings.storage == "local" and settings.on_vercel:
+        raise AppError("File uploads need Vercel Blob storage. Connect a Blob store to the Vercel project.", 503)
     limit = settings.max_upload_mb * 1024 * 1024
-    folder = settings.upload_path / task_id
-    folder.mkdir(parents=True, exist_ok=True)
-    rel = f"{task_id}/{uuid.uuid4().hex}{ext}"
+    too_big = AppError(f"The file is larger than {settings.max_upload_mb} MB.", 413)
+    rel = f"{folder}/{uuid.uuid4().hex}{ext}"
+    content_type = mimetypes.guess_type(name)[0] or "application/octet-stream"
+
+    if settings.storage == "blob":
+        data = bytearray()
+        while chunk := await upload.read(CHUNK):
+            data.extend(chunk)
+            if len(data) > limit:
+                raise too_big
+        if not data:
+            raise AppError("The file is empty.", 400)
+        blob_sync, blob_errors = _blob()
+        try:
+            await run_in_threadpool(
+                blob_sync.put_blob, _blob_key(rel), bytes(data), access="private",
+                content_type=content_type, content_length=len(data),
+            )
+        except blob_errors.BlobError as exc:
+            log.warning("Blob upload failed: %s", exc)
+            raise AppError("The file could not be stored. Please try again.", 502) from exc
+        return name, rel, len(data), content_type
+
+    folder_path = settings.upload_path / folder
+    folder_path.mkdir(parents=True, exist_ok=True)
     dest = settings.upload_path / rel
     size = 0
     try:
@@ -46,7 +108,7 @@ async def save_upload(task_id: str, upload: UploadFile) -> tuple[str, str, int, 
             while chunk := await upload.read(CHUNK):
                 size += len(chunk)
                 if size > limit:
-                    raise AppError(f"The file is larger than {settings.max_upload_mb} MB.", 413)
+                    raise too_big
                 out.write(chunk)
     except Exception:
         dest.unlink(missing_ok=True)
@@ -54,7 +116,6 @@ async def save_upload(task_id: str, upload: UploadFile) -> tuple[str, str, int, 
     if size == 0:
         dest.unlink(missing_ok=True)
         raise AppError("The file is empty.", 400)
-    content_type = mimetypes.guess_type(name)[0] or "application/octet-stream"
     return name, rel, size, content_type
 
 
@@ -66,19 +127,63 @@ def absolute_path(rel: str) -> Path:
     return path
 
 
-def delete_file(rel: str | None) -> None:
-    if rel:
+def _content_disposition(kind: str, filename: str) -> str:
+    quoted = quote(filename)
+    if quoted != filename:
+        return f"{kind}; filename*=utf-8''{quoted}"
+    return f'{kind}; filename="{filename}"'
+
+
+def file_response(rel: str, *, filename: str, media_type: str, inline: bool = False) -> Response:
+    """Send a stored file to the browser (after the caller has checked permissions)."""
+    disposition = "inline" if inline else "attachment"
+    headers = {"X-Content-Type-Options": "nosniff"}
+    if get_settings().storage == "blob":
+        blob_sync, blob_errors = _blob()
         try:
-            absolute_path(rel).unlink(missing_ok=True)
-        except AppError:
-            pass
+            result = blob_sync.get_blob(_blob_key(rel), access="private")
+        except blob_errors.BlobNotFoundError as exc:
+            raise AppError("The file is missing on the server.", 404) from exc
+        except blob_errors.BlobError as exc:
+            log.warning("Blob download failed: %s", exc)
+            raise AppError("The file could not be loaded. Please try again.", 502) from exc
+        headers["Content-Disposition"] = _content_disposition(disposition, filename)
+        return Response(content=result.body, media_type=media_type, headers=headers)
+    path = absolute_path(rel)
+    if not path.is_file():
+        raise AppError("The file is missing on the server.", 404)
+    return FileResponse(path, media_type=media_type, filename=filename, content_disposition_type=disposition, headers=headers)
 
 
-def review_folder(review_id: str) -> str:
-    return f"review-{review_id}"
+def delete_file(rel: str | None) -> None:
+    """Best effort: a failure here must never undo a database change that already committed."""
+    if not rel:
+        return
+    if get_settings().storage == "blob":
+        blob_sync, blob_errors = _blob()
+        try:
+            blob_sync.delete_blob(_blob_key(rel))
+        except blob_errors.BlobError as exc:
+            log.warning("Blob delete failed for %s: %s", rel, exc)
+        return
+    try:
+        absolute_path(rel).unlink(missing_ok=True)
+    except AppError:
+        pass
 
 
-def delete_task_folder(task_id: str) -> None:
-    folder = get_settings().upload_path / task_id
-    if folder.is_dir() and folder.resolve().parent == get_settings().upload_path.resolve():
-        shutil.rmtree(folder, ignore_errors=True)
+def delete_task_folder(folder: str) -> None:
+    """Remove every stored file of a task (or of a review folder). Best effort."""
+    settings = get_settings()
+    if settings.storage == "blob":
+        blob_sync, blob_errors = _blob()
+        try:
+            keys = [b.pathname for b in blob_sync.query_blobs(prefix=_blob_folder_prefix(folder))]
+            if keys:
+                blob_sync.delete_blob(keys)
+        except blob_errors.BlobError as exc:
+            log.warning("Blob folder delete failed for %s: %s", folder, exc)
+        return
+    path = settings.upload_path / folder
+    if path.is_dir() and path.resolve().parent == settings.upload_path.resolve():
+        shutil.rmtree(path, ignore_errors=True)

@@ -6,7 +6,6 @@ Who may do what (see services/access.py):
   marks, maximum marks, delete          – coordinator, the team's guide
 """
 from fastapi import APIRouter, File, Form, UploadFile
-from fastapi.responses import FileResponse
 from sqlalchemy import select
 
 from app.api.deps import DB, CurrentUser
@@ -227,10 +226,7 @@ def download_attachment(review_id: str, attachment_id: str, db: DB, user: Curren
         raise AppError("File not found.", 404)
     if not att.stored_path:
         raise AppError("Only the details of this sample file were saved – there is no file to download.", 404)
-    path = files.absolute_path(att.stored_path)
-    if not path.is_file():
-        raise AppError("The file is missing on the server.", 404)
-    return FileResponse(path, media_type=att.content_type, filename=att.name, content_disposition_type="inline" if att.content_type == "application/pdf" else "attachment")
+    return files.file_response(att.stored_path, filename=att.name, media_type=att.content_type, inline=att.content_type == "application/pdf")
 
 
 @router.delete("/{review_id}/attachments/{attachment_id}", response_model=ReviewOut)

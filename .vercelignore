@@ -1,0 +1,8 @@
+# Not needed by the Vercel build or the API function
+backend/.venv
+backend/.env
+backend/uploads
+backend/.pytest_cache
+**/__pycache__
+dist
+node_modules
