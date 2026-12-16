@@ -2,12 +2,37 @@ export const ROLES = {
   STUDENT: 'student',
   LEADER: 'leader',
   FACULTY: 'faculty',
+  COORDINATOR: 'coordinator',
+  PANEL: 'panel',
 };
 
 export const ROLE_LABELS = {
   student: 'Student',
   leader: 'Team Leader',
   faculty: 'Faculty Guide',
+  coordinator: 'Project Coordinator',
+  panel: 'Review Panel',
+};
+
+export const ROLE_ICONS = {
+  student: 'bi-person',
+  leader: 'bi-star',
+  faculty: 'bi-mortarboard',
+  coordinator: 'bi-diagram-3',
+  panel: 'bi-clipboard-check',
+};
+
+/** Project review meetings, from the zeroth review up to the final review. */
+export const REVIEW_STAGES = ['Review 0', 'Review 1', 'Review 2', 'Review 3', 'Final Review'];
+export const REVIEW_STATUSES = ['Scheduled', 'Completed', 'Postponed'];
+export const REVIEW_MODES = ['Offline', 'Online'];
+export const REVIEW_ATTACHMENT_KINDS = ['Presentation', 'Report', 'Abstract', 'Minutes of meeting', 'Other'];
+export const MAX_REVIEW_FILE_MB = 10; // matches the backend's MAX_UPLOAD_MB default
+
+export const SUGGESTION_VISIBILITY = {
+  team: { label: 'Whole team', icon: 'bi-people', tone: 'primary' },
+  leader: { label: 'Private to leader', icon: 'bi-star', tone: 'accent' },
+  member: { label: 'Private to member', icon: 'bi-person-lock', tone: 'blocked' },
 };
 
 export const TASK_STATUSES = ['To Do', 'In Progress', 'Completed', 'Overdue', 'Blocked'];

@@ -10,7 +10,7 @@ import { isApiEnabled } from '../../services/api';
 import { taskService } from '../../services/taskService';
 import { useToast } from '../../hooks/useToast';
 
-const fileIcon = (type = '', name = '') => {
+export const fileIcon = (type = '', name = '') => {
   if (type.startsWith('image/')) return 'bi-file-earmark-image';
   if (type.startsWith('video/')) return 'bi-file-earmark-play';
   if (type.includes('pdf')) return 'bi-file-earmark-pdf';

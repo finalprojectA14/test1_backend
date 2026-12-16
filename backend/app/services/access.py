@@ -4,18 +4,24 @@ Visibility
   faculty – teams they guide, and those teams' projects/tasks
   leader  – teams they lead or belong to
   student – teams they belong to
+  coordinator – every team
+  panel   – teams whose review panel they sit on (view only)
   Everyone also sees tasks assigned to them.
 """
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
-from app.models import TASK_LOAD_OPTIONS, Project, Task, Team, TeamMember, User
+from app.models import TASK_LOAD_OPTIONS, Project, Suggestion, Task, Team, TeamMember, TeamPanelMember, User
 
 FORBIDDEN = "You don't have permission to do that."
 
 
 def visible_team_ids(db: Session, user: User) -> set[str]:
+    if user.role == "coordinator":
+        return set(db.scalars(select(Team.id)))
+    if user.role == "panel":
+        return set(db.scalars(select(TeamPanelMember.team_id).where(TeamPanelMember.user_id == user.id)))
     if user.role == "faculty":
         return set(db.scalars(select(Team.id).where(Team.faculty_id == user.id)))
     member_of = select(TeamMember.team_id).where(TeamMember.user_id == user.id)
@@ -113,3 +119,34 @@ def ensure_assignee_or_leader(db: Session, user: User, task: Task) -> Team:
 
 def is_member(team: Team, user_id: str) -> bool:
     return any(m.user_id == user_id for m in team.members)
+
+
+# ---------- project reviews & panel suggestions ----------
+
+def is_guide(user: User, team: Team) -> bool:
+    return user.role == "faculty" and team.faculty_id == user.id
+
+
+def can_edit_review(user: User, team: Team) -> bool:
+    """Create reviews and edit details, comments, requirement changes, files and summary."""
+    return user.role == "coordinator" or is_guide(user, team) or is_team_leader(user, team)
+
+
+def can_grade_review(user: User, team: Team) -> bool:
+    """Enter marks, change maximum marks and delete reviews."""
+    return user.role == "coordinator" or is_guide(user, team)
+
+
+def can_see_suggestion(user: User, s: Suggestion, team: Team | None) -> bool:
+    """Team-wide: the team, its guide, its panel and coordinators. Private: only the author and the recipient."""
+    if s.author_id == user.id or s.recipient_id == user.id:
+        return True
+    if s.visibility != "team" or team is None:
+        return False
+    return (
+        user.role == "coordinator"
+        or is_guide(user, team)
+        or user.id in team.panel_ids
+        or team.leader_id == user.id
+        or is_member(team, user.id)
+    )

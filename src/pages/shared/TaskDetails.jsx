@@ -31,13 +31,15 @@ export default function TaskDetails() {
   const [changeStatus, changing] = useAsyncAction(actions.changeTaskStatus, (_r, _id, s) => `Status changed to ${s}`);
   const [deleteTask, deleting] = useAsyncAction(actions.deleteTask, 'Task deleted');
 
+  // Faculty, coordinators and panel members reach tasks through projects (they have no task list page).
+  const noTaskList = ['faculty', 'coordinator', 'panel'].includes(user.role);
   const task = tasksById[taskId];
   const inScope = task && (projects.some((p) => p.id === task.projectId) || task.assigneeId === user.id);
 
   if (!task || !inScope) {
     return (
       <Card>
-        <EmptyState icon="bi-search" title="Task not found" message="This task was deleted or you don’t have access to it." action={<Link to={user.role === 'faculty' ? `${base}/projects` : `${base}/tasks`} className="btn btn-primary btn-sm">{user.role === 'faculty' ? 'Back to projects' : 'Back to tasks'}</Link>} />
+        <EmptyState icon="bi-search" title="Task not found" message="This task was deleted or you don’t have access to it." action={<Link to={noTaskList ? `${base}/projects` : `${base}/tasks`} className="btn btn-primary btn-sm">{noTaskList ? 'Back to projects' : 'Back to tasks'}</Link>} />
       </Card>
     );
   }
@@ -52,7 +54,8 @@ export default function TaskDetails() {
   const unmet = unmetDependencies(task, allTasks);
   const dependents = allTasks.filter((t) => t.dependencies?.includes(task.id));
   const history = activities.filter((a) => a.taskId === task.id);
-  const listPath = user.role === 'faculty' ? `${base}/projects/${project.id}` : `${base}/tasks`;
+  const listPath = noTaskList ? `${base}/projects/${project.id}` : `${base}/tasks`;
+  const isPanel = user.role === 'panel';
 
   const onDelete = async () => {
     const ok = await deleteTask(task.id);
@@ -65,7 +68,7 @@ export default function TaskDetails() {
         title={task.title}
         docTitle={task.title}
         crumbs={[
-          { label: user.role === 'faculty' ? 'Projects' : user.role === 'leader' ? 'Task List' : 'My Tasks', to: user.role === 'faculty' ? `${base}/projects` : `${base}/tasks` },
+          { label: noTaskList ? 'Projects' : user.role === 'leader' ? 'Task List' : 'My Tasks', to: noTaskList ? `${base}/projects` : `${base}/tasks` },
           { label: project?.title, to: `${base}/projects/${project?.id}` },
           { label: 'Task' },
         ]}
@@ -131,7 +134,8 @@ export default function TaskDetails() {
           </Card>
 
           <Card title={`Comments (${task.comments.length})`} subtitle="Discussion between members, leader and guide">
-            <CommentSection task={task} />
+            <CommentSection task={task} canComment={!isPanel} />
+            {isPanel && <p className="small tn-muted mb-0 mt-2"><i className="bi bi-eye" /> Panel members have view-only access. <Link to={`${base}/suggestions?project=${project.id}`}>Send a suggestion</Link> instead.</p>}
           </Card>
         </div>
 

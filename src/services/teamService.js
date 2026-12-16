@@ -19,6 +19,7 @@ export const teamService = {
           description: values.description?.trim() || '',
           leaderId: actorId,
           facultyId: values.facultyId,
+          panelIds: [],
           members: [{ userId: actorId, role: 'Team Leader', joinedAt: new Date().toISOString() }],
           createdAt: new Date().toISOString(),
         });
@@ -35,6 +36,23 @@ export const teamService = {
       mock: () => {
         const team = mockDb.update('teams', id, values);
         mockDb.logActivity({ userId: actorId, projectId: activeProjectId(id), type: 'team', message: `updated team “${team.name}”` });
+        return team;
+      },
+    });
+  },
+
+  /** Coordinator: assign the faculty guide and review panel of a team. */
+  assignStaff(teamId, { facultyId, panelIds }, actorId) {
+    return request({
+      api: () => api.put(`/teams/${teamId}/staff`, { facultyId, panelIds }),
+      mock: () => {
+        const before = mockDb.find('teams', teamId);
+        const added = panelIds.filter((id) => !(before.panelIds || []).includes(id));
+        const guideChanged = before.facultyId !== facultyId;
+        const team = mockDb.update('teams', teamId, { facultyId, panelIds: [...panelIds] });
+        mockDb.logActivity({ userId: actorId, projectId: activeProjectId(teamId), type: 'team', message: `updated the guide and review panel of ${team.name}` });
+        if (guideChanged) mockDb.notify({ userId: facultyId, title: 'New team assigned', message: `You are now the guide for ${team.name}.`, type: 'info', link: `teams/${team.id}` });
+        added.forEach((userId) => mockDb.notify({ userId, title: 'Added to a review panel', message: `You are on the review panel for ${team.name}.`, type: 'info', link: 'projects' }));
         return team;
       },
     });

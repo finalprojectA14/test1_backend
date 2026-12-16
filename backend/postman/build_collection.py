@@ -119,7 +119,42 @@ folders = [
         req("Mark all read", "POST", "/notifications/read-all", token="leaderToken", tests=[status(200)]),
         req("Activity history (filtered)", "GET", "/activities?projectId={{projectId}}", token="leaderToken", tests=[status(200), "pm.test('has entries', () => pm.expect(pm.response.json().length).to.be.above(3));"]),
     ]),
-    ("8. Cleanup", [
+    ("8. Reviews, panel & coordinator", [
+        login("Login – coordinator", "coordinator@tasknest.edu", "coordinatorToken"),
+        login("Login – review panel", "anil.kumar@tasknest.edu", "panelToken"),
+        req("Coordinator sees every team", "GET", "/teams", token="coordinatorToken", tests=[status(200), "pm.test('3+ teams', () => pm.expect(pm.response.json().length).to.be.at.least(3));"]),
+        req("Coordinator assigns guide & panel", "PUT", "/teams/t1/staff", token="coordinatorToken", body={"facultyId": "u13", "panelIds": ["u18", "u19"]},
+            tests=[status(200), "pm.test('panel saved', () => pm.expect(pm.response.json().panelIds).to.eql(['u18', 'u19']));"]),
+        req("Faculty cannot assign panels (403)", "PUT", "/teams/t1/staff", token="facultyToken", body={"facultyId": "u13", "panelIds": []}, tests=[status(403)]),
+        req("Leader adds Review 0", "POST", "/reviews", token="leaderToken", body={
+            "projectId": "{{projectId}}", "stage": "Review 0", "status": "Scheduled", "date": FUTURE, "mode": "Offline", "venue": "Seminar Hall 1",
+            "panelIds": ["u18"], "externalPanel": [], "maxMarks": 10, "comments": "", "summary": "",
+            "requirementChanges": [{"text": "Add an ER diagram to the report", "done": False}]},
+            tests=[status(201), "const r = pm.response.json(); " + save("reviewId", "r.id") + " " + save("requirementId", "r.requirementChanges[0].id")]),
+        req("Leader cannot enter marks (403)", "PUT", "/reviews/{{reviewId}}", token="leaderToken", body={
+            "stage": "Review 0", "date": FUTURE, "maxMarks": 10, "marks": [{"userId": "u1", "score": 8}]}, tests=[status(403)]),
+        req("Guide records marks & summary", "PUT", "/reviews/{{reviewId}}", token="facultyToken", body={
+            "stage": "Review 0", "status": "Completed", "date": FUTURE, "mode": "Offline", "venue": "Seminar Hall 1", "panelIds": ["u18"],
+            "maxMarks": 10, "marks": [{"userId": "u1", "score": 8}, {"userId": "u10", "score": 9}], "comments": "Clear problem statement.",
+            "summary": "Approved.", "requirementChanges": [{"id": "{{requirementId}}", "text": "Add an ER diagram to the report", "done": False}]},
+            tests=[status(200), "pm.test('2 marks', () => pm.expect(pm.response.json().marks.length).to.eql(2));"]),
+        req("Leader ticks requirement change", "POST", "/reviews/{{reviewId}}/requirements/{{requirementId}}/toggle", token="leaderToken",
+            tests=[status(200), "pm.test('done', () => pm.expect(pm.response.json().requirementChanges[0].done).to.eql(true));"]),
+        req("Leader attaches a file", "POST", "/reviews/{{reviewId}}/attachments", token="leaderToken", form=[
+            {"key": "file", "type": "file", "src": "fixtures/sample-evidence.txt"}, {"key": "kind", "value": "Report", "type": "text"}],
+            tests=[status(201), "const a = pm.response.json().attachments; " + save("attachmentId", "a[a.length - 1].id")]),
+        req("Panel downloads the file", "GET", "/reviews/{{reviewId}}/attachments/{{attachmentId}}", token="panelToken", tests=[status(200)]),
+        req("Panel cannot edit reviews (403)", "POST", "/reviews/{{reviewId}}/requirements/{{requirementId}}/toggle", token="panelToken", tests=[status(403)]),
+        req("Panel suggestion – private to a member", "POST", "/suggestions", token="panelToken", body={"projectId": "{{projectId}}", "visibility": "member", "recipientId": "u1", "text": "Show the ER diagram in the next review."},
+            tests=[status(201), save("suggestionId", "pm.response.json().id")]),
+        req("Recipient sees it", "GET", "/suggestions", token="studentToken", tests=[status(200), "pm.test('visible', () => pm.expect(pm.response.json().map(s => s.id)).to.include(pm.collectionVariables.get('suggestionId')));"]),
+        req("Leader does not see it", "GET", "/suggestions", token="leaderToken", tests=[status(200), "pm.test('hidden', () => pm.expect(pm.response.json().map(s => s.id)).to.not.include(pm.collectionVariables.get('suggestionId')));"]),
+        req("Recipient marks it addressed", "PATCH", "/suggestions/{{suggestionId}}/acknowledge", token="studentToken", tests=[status(200), "pm.test('addressed', () => pm.expect(pm.response.json().acknowledged).to.eql(true));"]),
+        req("Panel cannot comment on tasks (403)", "POST", "/tasks/{{taskId}}/comments", token="panelToken", body={"text": "Panel comment"}, tests=[status(403)]),
+        req("Author deletes suggestion", "DELETE", "/suggestions/{{suggestionId}}", token="panelToken", tests=[status(200)]),
+        req("Coordinator deletes review", "DELETE", "/reviews/{{reviewId}}", token="coordinatorToken", tests=[status(200)]),
+    ]),
+    ("9. Cleanup", [
         req("Remove evidence (leader)", "DELETE", "/tasks/{{taskId}}/evidence/{{evidenceId}}", token="leaderToken", tests=[status(200)]),
         req("Delete task", "DELETE", "/tasks/{{task2Id}}", token="leaderToken", tests=[status(200)]),
         req("Delete project", "DELETE", "/projects/{{projectId}}", token="leaderToken", tests=[status(200)]),
@@ -132,7 +167,7 @@ collection = {
              "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},
     "event": [{"listen": "prerequest", "script": {"type": "text/javascript", "exec": [
         "const d = new Date(Date.now() + 14 * 864e5); pm.collectionVariables.set('futureDate', d.toISOString().slice(0, 10));"]}}],
-    "variable": [{"key": k, "value": ""} for k in ("leaderToken", "studentToken", "facultyToken", "projectId", "taskId", "task2Id", "subtaskId", "evidenceId", "notificationId", "futureDate")],
+    "variable": [{"key": k, "value": ""} for k in ("leaderToken", "studentToken", "facultyToken", "coordinatorToken", "panelToken", "projectId", "taskId", "task2Id", "subtaskId", "evidenceId", "notificationId", "reviewId", "requirementId", "attachmentId", "suggestionId", "futureDate")],
     "item": [{"name": n, "item": items} for n, items in folders],
 }
 environment = {

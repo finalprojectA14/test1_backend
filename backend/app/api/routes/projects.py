@@ -4,7 +4,7 @@ from sqlalchemy import delete, select
 from app.api.deps import DB, CurrentUser, LeaderUser
 from app.core.errors import AppError
 from app.db.base import utcnow
-from app.models import Project, Task
+from app.models import Project, Review, Task
 from app.schemas.common import OkResponse
 from app.schemas.project import ProjectCreate, ProjectOut, ProjectUpdate
 from app.services import access, files
@@ -101,11 +101,14 @@ def delete_project(project_id: str, db: DB, user: CurrentUser):
     access.ensure_view_project(db, user, project)
     access.ensure_team_leader(user, access.team_of_project(db, project))
     task_ids = list(db.scalars(select(Task.id).where(Task.project_id == project.id)))
+    review_ids = list(db.scalars(select(Review.id).where(Review.project_id == project.id)))
     title = project.title
-    # Database ON DELETE CASCADE removes tasks, subtasks, evidence rows, comments and dependencies.
+    # Database ON DELETE CASCADE removes tasks, subtasks, evidence rows, comments, dependencies, reviews and suggestions.
     db.execute(delete(Project).where(Project.id == project.id))
     log_activity(db, user_id=user.id, type="project", message=f"deleted project “{title}”")
     db.commit()
     for tid in task_ids:
         files.delete_task_folder(tid)
+    for rid in review_ids:
+        files.delete_task_folder(files.review_folder(rid))
     return OkResponse(message="Project deleted.")

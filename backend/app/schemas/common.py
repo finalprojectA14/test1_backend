@@ -25,13 +25,19 @@ class CamelModel(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, from_attributes=True, extra="ignore")
 
 
-Role = Literal["student", "leader", "faculty"]
-SignupRole = Literal["student", "leader"]  # faculty accounts are created by an administrator script
+Role = Literal["student", "leader", "faculty", "coordinator", "panel"]
+SignupRole = Literal["student", "leader"]  # faculty / coordinator / panel accounts are created by a coordinator or an administrator script
+StaffRole = Literal["faculty", "panel"]  # accounts a coordinator can create
 TaskStatus = Literal["To Do", "In Progress", "Completed", "Overdue", "Blocked"]
 SettableTaskStatus = Literal["To Do", "In Progress", "Completed", "Blocked"]
 Priority = Literal["Low", "Medium", "High", "Critical"]
 ProjectStatus = Literal["Planning", "Active", "On Hold", "Completed"]
 ReviewStatus = Literal["Pending", "Approved", "Needs Revision"]
+ReviewStage = Literal["Review 0", "Review 1", "Review 2", "Review 3", "Final Review"]
+MeetingStatus = Literal["Scheduled", "Completed", "Postponed"]
+MeetingMode = Literal["Offline", "Online"]
+AttachmentKind = Literal["Presentation", "Report", "Abstract", "Minutes of meeting", "Other"]
+SuggestionVisibility = Literal["team", "leader", "member"]
 
 
 class OkResponse(CamelModel):

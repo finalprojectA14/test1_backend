@@ -26,7 +26,10 @@ def safe_display_name(filename: str | None) -> str:
 
 
 async def save_upload(task_id: str, upload: UploadFile) -> tuple[str, str, int, str]:
-    """Returns (display_name, relative_stored_path, size, content_type)."""
+    """Returns (display_name, relative_stored_path, size, content_type).
+
+    task_id is the storage folder name: a task id, or "review-<id>" for review attachments.
+    """
     settings = get_settings()
     name = safe_display_name(upload.filename)
     ext = Path(name).suffix.lower()
@@ -69,6 +72,10 @@ def delete_file(rel: str | None) -> None:
             absolute_path(rel).unlink(missing_ok=True)
         except AppError:
             pass
+
+
+def review_folder(review_id: str) -> str:
+    return f"review-{review_id}"
 
 
 def delete_task_folder(task_id: str) -> None:

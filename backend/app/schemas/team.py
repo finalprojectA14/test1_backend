@@ -17,6 +17,7 @@ class TeamOut(CamelModel):
     description: str = ""
     leader_id: str
     faculty_id: str
+    panel_ids: list[str] = []
     members: list[TeamMemberOut]
     created_at: UTCDateTime | None = None
 
@@ -52,3 +53,10 @@ class MemberAdd(CamelModel):
 
 class MemberRoleUpdate(CamelModel):
     role: str = Field(min_length=2, max_length=60)
+
+
+class TeamStaffUpdate(CamelModel):
+    """Coordinator: the team's faculty guide and review panel."""
+
+    faculty_id: str
+    panel_ids: list[str] = Field(default_factory=list, max_length=10)

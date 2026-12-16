@@ -1,12 +1,13 @@
 from fastapi import APIRouter
 from sqlalchemy import func, select
 
-from app.api.deps import DB, CurrentUser
+from app.api.deps import DB, CoordinatorUser, CurrentUser
 from app.core.errors import AppError
 from app.core.security import hash_password, verify_password
 from app.models import User
 from app.schemas.common import OkResponse
-from app.schemas.user import PasswordChange, UserPrivate, UserUpdate
+from app.schemas.user import PasswordChange, StaffCreate, UserPrivate, UserUpdate
+from app.services.events import log_activity, notify
 from app.services.serializers import user_out
 
 router = APIRouter(prefix="/users", tags=["users"])
@@ -17,6 +18,24 @@ def list_users(db: DB, user: CurrentUser):
     """Directory of active users (needed for member pickers, faculty selection and name display)."""
     users = db.scalars(select(User).where(User.is_active.is_(True)).order_by(User.name))
     return [user_out(u, user) for u in users]
+
+
+@router.post("/staff", response_model=UserPrivate, status_code=201)
+def create_staff(body: StaffCreate, db: DB, user: CoordinatorUser):
+    """Coordinator: add a faculty guide or review panel account. No password yet – they set one with "Forgot password"."""
+    email = body.email.strip().lower()
+    if db.scalar(select(User.id).where(func.lower(User.email) == email)):
+        raise AppError("An account with this email already exists.", 409)
+    staff = User(
+        name=body.name.strip(), email=email, password_hash=None, role=body.role,
+        department=body.department.strip(), designation=body.designation.strip(), skills=[],
+    )
+    db.add(staff)
+    db.flush()
+    log_activity(db, user_id=user.id, type="team", message=f"added {staff.name} as a {'faculty guide' if body.role == 'faculty' else 'review panel member'}")
+    notify(db, user_id=staff.id, title="Welcome to TaskNest", message="The project coordinator created your account.")
+    db.commit()
+    return user_out(staff, user)
 
 
 @router.get("/{user_id}", response_model=UserPrivate)

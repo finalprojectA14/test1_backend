@@ -6,10 +6,12 @@ import { teamService } from '../services/teamService';
 import { taskService } from '../services/taskService';
 import { notificationService } from '../services/notificationService';
 import { activityService } from '../services/activityService';
+import { reviewService } from '../services/reviewService';
+import { suggestionService } from '../services/suggestionService';
 
 export const DataContext = createContext(null);
 
-const EMPTY = { users: [], teams: [], projects: [], tasks: [], activities: [], notifications: [] };
+const EMPTY = { users: [], teams: [], projects: [], tasks: [], activities: [], notifications: [], reviews: [], suggestions: [] };
 
 /**
  * Holds the application data loaded through the service layer and exposes
@@ -27,15 +29,17 @@ export function DataProvider({ children }) {
       setLoading(false);
       return;
     }
-    const [users, teams, projects, tasks, activities, notifications] = await Promise.all([
+    const [users, teams, projects, tasks, activities, notifications, reviews, suggestions] = await Promise.all([
       authService.listUsers(),
       teamService.list(),
       projectService.list(),
       taskService.list(),
       activityService.list(),
       notificationService.list(user.id),
+      reviewService.list(),
+      suggestionService.list(),
     ]);
-    setData({ users, teams, projects, tasks, activities, notifications });
+    setData({ users, teams, projects, tasks, activities, notifications, reviews, suggestions });
     setLoading(false);
   }, [user]);
 
@@ -62,6 +66,8 @@ export function DataProvider({ children }) {
       updateTeam: run((id, v) => teamService.update(id, v, me)),
       addMember: run((teamId, v) => teamService.addMember(teamId, v, me)),
       removeMember: run((teamId, userId) => teamService.removeMember(teamId, userId, me)),
+      assignTeamStaff: run((teamId, v) => teamService.assignStaff(teamId, v, me)),
+      createStaff: run((v) => authService.createStaff(v)),
       updateMemberRole: run((teamId, userId, role) => teamService.updateMemberRole(teamId, userId, role, me)),
 
       createTask: run((v) => taskService.create(v, me)),
@@ -76,6 +82,17 @@ export function DataProvider({ children }) {
       reviewEvidence: run((id, eid, payload) => taskService.reviewEvidence(id, eid, payload, me)),
       removeEvidence: run((id, eid) => taskService.removeEvidence(id, eid, me)),
 
+      createReview: run((v) => reviewService.create(v, me)),
+      updateReview: run((id, v) => reviewService.update(id, v, me)),
+      deleteReview: run((id) => reviewService.remove(id, me)),
+      toggleRequirement: run((id, rcId) => reviewService.toggleRequirement(id, rcId, me)),
+      addReviewAttachment: run((id, payload) => reviewService.addAttachment(id, payload, me)),
+      removeReviewAttachment: run((id, aid) => reviewService.removeAttachment(id, aid, me)),
+
+      createSuggestion: run((v) => suggestionService.create(v, me)),
+      acknowledgeSuggestion: run((id) => suggestionService.acknowledge(id, me)),
+      deleteSuggestion: run((id) => suggestionService.remove(id)),
+
       markNotificationRead: run((id) => notificationService.markRead(id)),
       markAllNotificationsRead: run(() => notificationService.markAllRead(me)),
       deleteNotification: run((id) => notificationService.remove(id)),
@@ -89,6 +106,7 @@ export function DataProvider({ children }) {
       teamsById: index(data.teams),
       projectsById: index(data.projects),
       tasksById: index(data.tasks),
+      reviewsById: index(data.reviews),
     };
   }, [data]);
 

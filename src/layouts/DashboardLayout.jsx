@@ -12,7 +12,7 @@ import { STORAGE_KEYS } from '../utils/constants';
 export default function DashboardLayout() {
   const { user } = useAuth();
   const { loading, notifications, tasks: allTasks } = useData();
-  const { myTasks, tasks } = useScope();
+  const { myTasks, tasks, reviews, suggestions } = useScope();
   const [collapsed, setCollapsed] = useState(() => storage.get(STORAGE_KEYS.SIDEBAR, false));
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
@@ -33,6 +33,8 @@ export default function DashboardLayout() {
     pendingTasks: myTasks.filter((t) => t.effectiveStatus !== 'Completed').length,
     overdueTasks: tasks.filter((t) => t.effectiveStatus === 'Overdue').length,
     pendingEvidence,
+    upcomingReviews: reviews.filter((r) => r.status === 'Scheduled').length,
+    openSuggestions: suggestions.filter((s) => !s.acknowledged && s.authorId !== user.id).length,
   };
 
   return (

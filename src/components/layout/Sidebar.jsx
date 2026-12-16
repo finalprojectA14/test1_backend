@@ -1,6 +1,6 @@
 import { NavLink, Link } from 'react-router-dom';
 import { NAV } from '../../routes/navConfig';
-import { ROLE_LABELS } from '../../utils/constants';
+import { ROLE_ICONS, ROLE_LABELS } from '../../utils/constants';
 import logo from '../../assets/logo.svg';
 import { isApiEnabled } from '../../services/api';
 
@@ -13,7 +13,7 @@ export function Sidebar({ role, badges = {}, onNavigate }) {
         <span className="tn-brand-text">TaskNest</span>
       </Link>
       <div className="tn-sidebar-role" title={ROLE_LABELS[role]}>
-        <i className={`bi ${role === 'faculty' ? 'bi-mortarboard' : role === 'leader' ? 'bi-star' : 'bi-person'}`} aria-hidden="true" />
+        <i className={`bi ${ROLE_ICONS[role] || 'bi-person'}`} aria-hidden="true" />
         <span>{ROLE_LABELS[role]} workspace</span>
       </div>
       <nav>
@@ -24,7 +24,7 @@ export function Sidebar({ role, badges = {}, onNavigate }) {
               <NavLink
                 key={item.to}
                 to={`/${role}/${item.to}`}
-                end={['projects', 'team', 'tasks'].includes(item.to)}
+                end={['projects', 'team', 'tasks', 'reviews'].includes(item.to)}
                 className={({ isActive }) => `tn-nav-link ${isActive ? 'active' : ''}`}
                 onClick={onNavigate}
                 title={item.label}

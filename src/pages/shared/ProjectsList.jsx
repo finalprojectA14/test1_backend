@@ -21,7 +21,7 @@ export default function ProjectsList() {
     return !q.trim() || `${p.title} ${p.description}`.toLowerCase().includes(q.trim().toLowerCase());
   }), [projects, status, q]);
 
-  const titles = { student: ['My Projects', 'Projects your teams are working on.'], leader: ['Projects', 'Projects for the teams you lead.'], faculty: ['Project Monitoring', 'Every project guided by you, with live progress.'] };
+  const titles = { student: ['My Projects', 'Projects your teams are working on.'], leader: ['Projects', 'Projects for the teams you lead.'], faculty: ['Project Monitoring', 'Every project guided by you, with live progress.'], coordinator: ['All Projects', 'Every project in the department, with live progress.'], panel: ['Assigned Projects', 'Projects on your review panel. View only – send feedback from Suggestions.'] };
   const [title, description] = titles[user.role];
 
   return (
@@ -52,7 +52,7 @@ export default function ProjectsList() {
           <EmptyState
             icon="bi-folder2-open"
             title={projects.length ? 'No projects match' : 'No projects yet'}
-            message={projects.length ? 'Try another filter or search term.' : user.role === 'leader' ? 'Create your first project and start assigning tasks to your team.' : 'You’ll see projects here once your team leader adds you to one.'}
+            message={projects.length ? 'Try another filter or search term.' : user.role === 'leader' ? 'Create your first project and start assigning tasks to your team.' : user.role === 'panel' ? 'Projects appear here when the coordinator adds you to a review panel.' : 'You’ll see projects here once your team leader adds you to one.'}
             action={user.role === 'leader' && !projects.length && <Link to={`${base}/projects/new`} className="btn btn-primary btn-sm">Create project</Link>}
           />
         </div>

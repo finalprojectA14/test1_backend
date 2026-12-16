@@ -24,13 +24,16 @@ import { TaskTable } from '../../components/tasks/TaskTable';
 import { TaskFilterBar } from '../../components/tasks/TaskFilterBar';
 import { KanbanBoard } from '../../components/tasks/KanbanBoard';
 import { ContributionTable } from '../../components/progress/ContributionTable';
-import { STATUS_META } from '../../utils/constants';
+import { STATUS_META, REVIEW_STAGES } from '../../utils/constants';
+import { ReviewStages } from '../../components/reviews/ReviewStages';
+import { canEditReview } from '../../utils/permissions';
+import { byStage } from '../../utils/reviews';
 
 export default function ProjectDetails() {
   const { projectId } = useParams();
   const { user } = useAuth();
   const { projectsById, teamsById, usersById, tasks: allTasks, activities, actions } = useData();
-  const { projects } = useScope();
+  const { projects, reviews } = useScope();
   const base = useRoleBase();
   const navigate = useNavigate();
   const [tab, setTab] = useState('overview');
@@ -61,6 +64,9 @@ export default function ProjectDetails() {
   const elapsed = Math.min(totalDays, Math.max(0, -daysUntil(project.startDate)));
   const left = daysUntil(project.endDate);
 
+  const projectReviews = reviews.filter((r) => r.projectId === projectId).sort(byStage);
+  const canAddReview = canEditReview(user, team);
+
   const onDeleteProject = async () => {
     const ok = await deleteProject(project.id);
     if (ok) navigate(`${base}/projects`, { replace: true });
@@ -71,6 +77,7 @@ export default function ProjectDetails() {
     { value: 'tasks', label: 'Tasks', icon: 'bi-list-task', count: ptasks.length },
     { value: 'board', label: 'Board', icon: 'bi-kanban' },
     { value: 'team', label: 'Team', icon: 'bi-people', count: memberIds.length },
+    { value: 'reviews', label: 'Reviews', icon: 'bi-clipboard-check', count: projectReviews.length },
     { value: 'activity', label: 'Activity', icon: 'bi-clock-history' },
   ];
 
@@ -79,9 +86,10 @@ export default function ProjectDetails() {
       <PageHeader
         title={project.title}
         description={`${team?.name} · Guide: ${usersById[team?.facultyId]?.name || '—'}`}
-        crumbs={[{ label: user.role === 'faculty' ? 'Project Monitoring' : 'Projects', to: `${base}/projects` }, { label: project.title }]}
+        crumbs={[{ label: { faculty: 'Project Monitoring', coordinator: 'All Projects', panel: 'Assigned Projects' }[user.role] || 'Projects', to: `${base}/projects` }, { label: project.title }]}
         actions={(
           <>
+            {user.role === 'panel' && <Link to={`${base}/suggestions?project=${project.id}`} className="btn btn-primary"><i className="bi bi-chat-square-quote" /> Send suggestion</Link>}
             {user.role === 'faculty' && <Link to={`${base}/final-summary/${project.id}`} className="btn btn-outline-primary"><i className="bi bi-file-earmark-text" /> Final summary</Link>}
             {isLeader && (
               <>
@@ -187,6 +195,17 @@ export default function ProjectDetails() {
       {tab === 'team' && (
         <Card title="Member progress & contribution" subtitle="Calculated from tasks in this project" flush actions={isLeader && <Link to={`${base}/team/add?team=${team.id}`} className="btn btn-outline-primary btn-sm"><i className="bi bi-person-plus" /> Add member</Link>}>
           <ContributionTable rows={contribution} roleOf={roleOf} highlightId={user.id} />
+        </Card>
+      )}
+
+      {tab === 'reviews' && (
+        <Card
+          title="Project reviews"
+          subtitle={`${projectReviews.filter((r) => r.status === 'Completed').length} of ${REVIEW_STAGES.length} completed · Review 0 to Final Review`}
+          actions={<Link to={`${base}/reviews`} className="btn btn-light btn-sm">All reviews</Link>}
+        >
+          <ReviewStages reviews={projectReviews} base={base} onAdd={canAddReview ? (s) => navigate(`${base}/reviews/new?project=${project.id}&stage=${encodeURIComponent(s)}`) : undefined} />
+          {!canAddReview && <p className="small tn-muted mt-3 mb-0"><i className="bi bi-eye" /> View only. Open a review to see marks, comments, requirement changes, files and the summary.</p>}
         </Card>
       )}
 

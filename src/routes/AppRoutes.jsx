@@ -42,12 +42,34 @@ const MemberProgress = lazy(() => import('../pages/faculty/MemberProgress'));
 const EvidenceReview = lazy(() => import('../pages/faculty/EvidenceReview'));
 const ProjectCompletion = lazy(() => import('../pages/faculty/ProjectCompletion'));
 const FinalSummary = lazy(() => import('../pages/faculty/FinalSummary'));
+// Reviews & panel suggestions (shared by several roles)
+const ReviewsList = lazy(() => import('../pages/reviews/ReviewsList'));
+const ReviewDetails = lazy(() => import('../pages/reviews/ReviewDetails'));
+const ReviewEditor = lazy(() => import('../pages/reviews/ReviewEditor'));
+const Suggestions = lazy(() => import('../pages/suggestions/Suggestions'));
+// Coordinator
+const CoordinatorDashboard = lazy(() => import('../pages/coordinator/CoordinatorDashboard'));
+const TeamsPanels = lazy(() => import('../pages/coordinator/TeamsPanels'));
+const People = lazy(() => import('../pages/coordinator/People'));
+// Review panel
+const PanelDashboard = lazy(() => import('../pages/panel/PanelDashboard'));
 
 const sharedAccountRoutes = (
   <>
     <Route path="activity" element={<ActivityHistory />} />
     <Route path="notifications" element={<Notifications />} />
     <Route path="profile" element={<Profile />} />
+  </>
+);
+
+/** Review list + details for everyone; add/edit only where `editable` (the pages also check per project). */
+const reviewRoutes = (editable) => (
+  <>
+    <Route path="reviews" element={<ReviewsList />} />
+    {editable && <Route path="reviews/new" element={<ReviewEditor />} />}
+    <Route path="reviews/:reviewId" element={<ReviewDetails />} />
+    {editable && <Route path="reviews/:reviewId/edit" element={<ReviewEditor />} />}
+    <Route path="suggestions" element={<Suggestions />} />
   </>
 );
 
@@ -82,6 +104,7 @@ export default function AppRoutes() {
             <Route path="projects/:projectId" element={<ProjectDetails />} />
             <Route path="progress" element={<MyProgress />} />
             <Route path="contribution" element={<MyContribution />} />
+            {reviewRoutes(false)}
             {sharedAccountRoutes}
             <Route path="*" element={<NotFound />} />
           </Route>
@@ -104,6 +127,7 @@ export default function AppRoutes() {
             <Route path="tasks/:taskId/edit" element={<TaskEditor />} />
             <Route path="progress" element={<ProgressDashboard />} />
             <Route path="contribution" element={<ContributionReport />} />
+            {reviewRoutes(true)}
             {sharedAccountRoutes}
             <Route path="*" element={<NotFound />} />
           </Route>
@@ -125,6 +149,37 @@ export default function AppRoutes() {
             <Route path="completion" element={<ProjectCompletion />} />
             <Route path="final-summary" element={<FinalSummary />} />
             <Route path="final-summary/:projectId" element={<FinalSummary />} />
+            {reviewRoutes(true)}
+            {sharedAccountRoutes}
+            <Route path="*" element={<NotFound />} />
+          </Route>
+        </Route>
+
+        {/* Project Coordinator */}
+        <Route path="/coordinator" element={<ProtectedRoute role="coordinator" />}>
+          <Route element={<DashboardLayout />}>
+            <Route index element={<Navigate to="dashboard" replace />} />
+            <Route path="dashboard" element={<CoordinatorDashboard />} />
+            <Route path="teams" element={<TeamsPanels />} />
+            <Route path="projects" element={<ProjectsList />} />
+            <Route path="projects/:projectId" element={<ProjectDetails />} />
+            <Route path="tasks/:taskId" element={<TaskDetails />} />
+            <Route path="people" element={<People />} />
+            {reviewRoutes(true)}
+            {sharedAccountRoutes}
+            <Route path="*" element={<NotFound />} />
+          </Route>
+        </Route>
+
+        {/* Review panel – view progress and send suggestions only */}
+        <Route path="/panel" element={<ProtectedRoute role="panel" />}>
+          <Route element={<DashboardLayout />}>
+            <Route index element={<Navigate to="dashboard" replace />} />
+            <Route path="dashboard" element={<PanelDashboard />} />
+            <Route path="projects" element={<ProjectsList />} />
+            <Route path="projects/:projectId" element={<ProjectDetails />} />
+            <Route path="tasks/:taskId" element={<TaskDetails />} />
+            {reviewRoutes(false)}
             {sharedAccountRoutes}
             <Route path="*" element={<NotFound />} />
           </Route>

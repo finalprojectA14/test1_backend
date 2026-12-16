@@ -68,7 +68,7 @@ export default function Profile() {
     }
   };
 
-  const isStudentLike = user.role !== 'faculty';
+  const isStudentLike = ['student', 'leader'].includes(user.role);
 
   return (
     <>

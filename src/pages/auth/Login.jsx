@@ -6,8 +6,8 @@ import { validateLogin } from '../../utils/validation';
 import { DEMO_ACCOUNTS } from '../../data/mockData';
 import { Field } from '../../components/common/Field';
 import { isApiEnabled } from '../../services/api';
+import { ROLE_ICONS } from '../../utils/constants';
 
-const ROLE_ICON = { student: 'bi-person', leader: 'bi-star', faculty: 'bi-mortarboard' };
 
 export default function Login() {
   useDocumentTitle('Sign in');
@@ -83,7 +83,7 @@ export default function Login() {
           <div className="tn-demo-accounts">
             {DEMO_ACCOUNTS.map((a) => (
               <button key={a.role} type="button" className="tn-demo-btn" disabled={pending} onClick={() => doLogin(a.email, 'demo123')}>
-                <span className="tn-stat-icon tone-primary"><i className={`bi ${ROLE_ICON[a.role]}`} /></span>
+                <span className="tn-stat-icon tone-primary"><i className={`bi ${ROLE_ICONS[a.role]}`} /></span>
                 <span className="flex-grow-1">
                   <span className="d-block fw-semi small">{a.label}</span>
                   <span className="d-block small-xs tn-muted">{a.name} · {a.email}</span>

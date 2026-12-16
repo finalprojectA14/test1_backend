@@ -19,7 +19,10 @@ from app.core.config import get_settings
 from app.core.security import hash_password
 from app.db.base import Base
 from app.db.session import SessionLocal
-from app.models import Activity, Comment, Evidence, Notification, Project, Subtask, Task, TaskDependency, Team, TeamMember, User
+from app.models import (
+    Activity, Comment, Evidence, Notification, Project, Review, ReviewAttachment, ReviewMark, ReviewRequirement, Subtask, Suggestion, Task,
+    TaskDependency, Team, TeamMember, TeamPanelMember, User,
+)
 
 SEED_FILE = Path(__file__).with_name("seed_data.json")
 DEMO_PASSWORD = "demo123"
@@ -54,6 +57,7 @@ def load(db: Session, data: dict, today: date | None = None) -> dict[str, int]:
     for t in data["teams"]:
         team = Team(id=t["id"], name=t["name"], description=t.get("description", ""), leader_id=t["leaderId"], faculty_id=t["facultyId"], created_at=_dt(t.get("createdAt"), shift))
         team.members = [TeamMember(user_id=m["userId"], role=m["role"], joined_at=_dt(m.get("joinedAt"), shift)) for m in t["members"]]
+        team.panel_links = [TeamPanelMember(user_id=uid, position=i) for i, uid in enumerate(t.get("panelIds", []))]
         db.add(team)
     db.flush()
     for p in data["projects"]:
@@ -86,10 +90,30 @@ def load(db: Session, data: dict, today: date | None = None) -> dict[str, int]:
             db.add(TaskDependency(task_id=k["id"], depends_on_id=dep))
     for a in data["activities"]:
         db.add(Activity(id=a["id"], user_id=a.get("userId"), project_id=a.get("projectId"), task_id=a.get("taskId"), type=a["type"], message=a["message"], created_at=_dt(a["createdAt"], shift)))
+    for r in data.get("reviews", []):
+        review = Review(
+            id=r["id"], project_id=r["projectId"], stage=r["stage"], status=r["status"], meeting_date=_d(r["date"], shift), mode=r.get("mode", "Offline"),
+            venue=r.get("venue", ""), panel_ids=r.get("panelIds", []), external_panel=r.get("externalPanel", []), max_marks=r.get("maxMarks", 10),
+            comments=r.get("comments", ""), summary=r.get("summary", ""), created_by=r.get("createdBy"),
+            created_at=_dt(r.get("createdAt"), shift), updated_at=_dt(r.get("updatedAt"), shift),
+        )
+        review.marks = [ReviewMark(user_id=m["userId"], score=m["score"]) for m in r.get("marks", [])]
+        review.requirement_changes = [ReviewRequirement(id=q["id"], text=q["text"], done=q["done"], position=i) for i, q in enumerate(r.get("requirementChanges", []))]
+        # Sample attachments have details only (no file), exactly as in demo mode.
+        review.attachments = [ReviewAttachment(
+            id=a["id"], name=a["name"], stored_path=None, size=a.get("size", 0), content_type=a.get("type") or "application/octet-stream",
+            kind=a.get("kind", "Other"), uploaded_by=a.get("uploadedBy"), uploaded_at=_dt(a.get("uploadedAt"), shift),
+        ) for a in r.get("attachments", [])]
+        db.add(review)
+    for g in data.get("suggestions", []):
+        db.add(Suggestion(
+            id=g["id"], project_id=g["projectId"], team_id=g["teamId"], author_id=g.get("authorId"), visibility=g["visibility"],
+            recipient_id=g.get("recipientId"), text=g["text"], acknowledged=g.get("acknowledged", False), created_at=_dt(g["createdAt"], shift),
+        ))
     for n in data["notifications"]:
         db.add(Notification(id=n["id"], user_id=n["userId"], title=n["title"], message=n["message"], type=n.get("type", "info"), link=n.get("link", ""), read=n.get("read", False), created_at=_dt(n["createdAt"], shift)))
     db.commit()
-    return {name: len(data[name]) for name in ("users", "teams", "projects", "tasks", "activities", "notifications")}
+    return {name: len(data.get(name, [])) for name in ("users", "teams", "projects", "tasks", "reviews", "suggestions", "activities", "notifications")}
 
 
 def main(argv: list[str] | None = None) -> int:

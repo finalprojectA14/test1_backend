@@ -5,7 +5,7 @@ Enumerated values (roles, statuses, priorities) are stored as short strings and 
 """
 from datetime import date, datetime
 
-from sqlalchemy import JSON, Boolean, Date, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint
+from sqlalchemy import JSON, Boolean, Date, DateTime, Float, ForeignKey, Index, Integer, String, Text, UniqueConstraint
 from sqlalchemy.dialects.mysql import DATETIME as MYSQL_DATETIME
 from sqlalchemy.orm import Mapped, mapped_column, relationship, selectinload
 
@@ -23,7 +23,7 @@ class User(Base):
     name: Mapped[str] = mapped_column(String(120))
     email: Mapped[str] = mapped_column(String(190), unique=True, index=True)
     password_hash: Mapped[str | None] = mapped_column(String(100))
-    role: Mapped[str] = mapped_column(String(20), index=True)  # student | leader | faculty
+    role: Mapped[str] = mapped_column(String(20), index=True)  # student | leader | faculty | coordinator | panel
     department: Mapped[str] = mapped_column(String(120), default="")
     roll_no: Mapped[str] = mapped_column(String(40), default="")
     designation: Mapped[str] = mapped_column(String(120), default="")
@@ -45,6 +45,21 @@ class Team(Base):
     created_at: Mapped[datetime] = mapped_column(Timestamp, default=utcnow)
 
     members: Mapped[list["TeamMember"]] = relationship(back_populates="team", cascade="all, delete-orphan", order_by="TeamMember.joined_at")
+    panel_links: Mapped[list["TeamPanelMember"]] = relationship(cascade="all, delete-orphan", order_by="TeamPanelMember.position")
+
+    @property
+    def panel_ids(self) -> list[str]:
+        return [p.user_id for p in self.panel_links]
+
+
+class TeamPanelMember(Base):
+    """Review panel member assigned to a team by the project coordinator (view progress + suggestions only)."""
+
+    __tablename__ = "team_panel_members"
+
+    team_id: Mapped[str] = mapped_column(ForeignKey("teams.id", ondelete="CASCADE"), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, index=True)
+    position: Mapped[int] = mapped_column(Integer, default=0)
 
 
 class TeamMember(Base):
@@ -192,6 +207,91 @@ class PasswordResetToken(Base):
     used: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(Timestamp, default=utcnow)
 
+
+class Review(Base):
+    """A project review meeting: Review 0 … Final Review (one per stage per project)."""
+
+    __tablename__ = "reviews"
+    __table_args__ = (UniqueConstraint("project_id", "stage", name="uq_reviews_project_stage"),)
+
+    id: Mapped[str] = mapped_column(ID, primary_key=True, default=lambda: new_id("r"))
+    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), index=True)
+    stage: Mapped[str] = mapped_column(String(20))
+    status: Mapped[str] = mapped_column(String(20), default="Scheduled")
+    meeting_date: Mapped[date] = mapped_column("date", Date)
+    mode: Mapped[str] = mapped_column(String(10), default="Offline")
+    venue: Mapped[str] = mapped_column(String(120), default="")
+    panel_ids: Mapped[list] = mapped_column(JSON, default=list)  # user ids of panel members present
+    external_panel: Mapped[list] = mapped_column(JSON, default=list)  # names of examiners without an account
+    max_marks: Mapped[float] = mapped_column(Float, default=10)
+    comments: Mapped[str] = mapped_column(Text, default="")
+    summary: Mapped[str] = mapped_column(Text, default="")
+    created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(Timestamp, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(Timestamp, default=utcnow)
+
+    marks: Mapped[list["ReviewMark"]] = relationship(cascade="all, delete-orphan")
+    requirement_changes: Mapped[list["ReviewRequirement"]] = relationship(cascade="all, delete-orphan", order_by="ReviewRequirement.position")
+    attachments: Mapped[list["ReviewAttachment"]] = relationship(cascade="all, delete-orphan", order_by="ReviewAttachment.uploaded_at")
+
+
+class ReviewMark(Base):
+    __tablename__ = "review_marks"
+
+    review_id: Mapped[str] = mapped_column(ForeignKey("reviews.id", ondelete="CASCADE"), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    score: Mapped[float] = mapped_column(Float)
+
+
+class ReviewRequirement(Base):
+    """A requirement change requested by the panel; the team ticks it off when done."""
+
+    __tablename__ = "review_requirements"
+
+    id: Mapped[str] = mapped_column(ID, primary_key=True, default=lambda: new_id("rc"))
+    review_id: Mapped[str] = mapped_column(ForeignKey("reviews.id", ondelete="CASCADE"), index=True)
+    text: Mapped[str] = mapped_column(String(300))
+    done: Mapped[bool] = mapped_column(Boolean, default=False)
+    position: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class ReviewAttachment(Base):
+    __tablename__ = "review_attachments"
+
+    id: Mapped[str] = mapped_column(ID, primary_key=True, default=lambda: new_id("ra"))
+    review_id: Mapped[str] = mapped_column(ForeignKey("reviews.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(255))
+    stored_path: Mapped[str | None] = mapped_column(String(255))  # relative to UPLOAD_DIR; null for sample metadata
+    size: Mapped[int] = mapped_column(Integer, default=0)
+    content_type: Mapped[str] = mapped_column(String(120), default="application/octet-stream")
+    kind: Mapped[str] = mapped_column(String(40), default="Other")
+    uploaded_by: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    uploaded_at: Mapped[datetime] = mapped_column(Timestamp, default=utcnow)
+
+
+class Suggestion(Base):
+    """Panel suggestion: team-wide, or private to the leader / one member (recipient_id)."""
+
+    __tablename__ = "suggestions"
+
+    id: Mapped[str] = mapped_column(ID, primary_key=True, default=lambda: new_id("sg"))
+    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), index=True)
+    team_id: Mapped[str] = mapped_column(ForeignKey("teams.id", ondelete="CASCADE"), index=True)
+    author_id: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
+    visibility: Mapped[str] = mapped_column(String(10))  # team | leader | member
+    recipient_id: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    text: Mapped[str] = mapped_column(Text)
+    acknowledged: Mapped[bool] = mapped_column(Boolean, default=False)
+    acknowledged_by: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    acknowledged_at: Mapped[datetime | None] = mapped_column(Timestamp)
+    created_at: Mapped[datetime] = mapped_column(Timestamp, default=utcnow)
+
+
+REVIEW_LOAD_OPTIONS = (
+    selectinload(Review.marks),
+    selectinload(Review.requirement_changes),
+    selectinload(Review.attachments),
+)
 
 # Load a task's children in 4 batched queries for any number of tasks (avoids N+1 queries).
 TASK_LOAD_OPTIONS = (

@@ -44,3 +44,5 @@ def require_roles(*roles: str):
 
 LeaderUser = Annotated[User, Depends(require_roles("leader"))]
 FacultyUser = Annotated[User, Depends(require_roles("faculty"))]
+CoordinatorUser = Annotated[User, Depends(require_roles("coordinator"))]
+PanelUser = Annotated[User, Depends(require_roles("panel"))]

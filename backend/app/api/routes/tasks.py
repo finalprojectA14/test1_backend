@@ -245,6 +245,8 @@ def remove_subtask(task_id: str, subtask_id: str, db: DB, user: CurrentUser):
 @router.post("/{task_id}/comments", response_model=TaskOut, status_code=201)
 def add_comment(task_id: str, body: CommentCreate, db: DB, user: CurrentUser):
     task = _viewable_task(db, user, task_id)
+    if user.role == "panel":
+        raise AppError("Review panel members have view-only access. Send a suggestion instead.", 403)
     text = body.text.strip()
     if not text:
         raise AppError("Write a comment first.", 422)

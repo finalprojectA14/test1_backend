@@ -1,6 +1,6 @@
 from pydantic import EmailStr, Field, field_validator
 
-from app.schemas.common import CamelModel, Role, SignupRole, UTCDateTime
+from app.schemas.common import CamelModel, Role, SignupRole, StaffRole, UTCDateTime
 
 
 class UserPublic(CamelModel):
@@ -87,3 +87,13 @@ class ForgotPasswordRequest(CamelModel):
 class ResetPasswordRequest(CamelModel):
     token: str = Field(min_length=10, max_length=200)
     password: str = Field(min_length=6, max_length=128)
+
+
+class StaffCreate(CamelModel):
+    """Coordinator: create a faculty guide or review panel account. They set a password with "Forgot password"."""
+
+    role: StaffRole
+    name: str = Field(min_length=3, max_length=120)
+    email: EmailStr
+    department: str = Field(default="", max_length=120)
+    designation: str = Field(default="", max_length=120)

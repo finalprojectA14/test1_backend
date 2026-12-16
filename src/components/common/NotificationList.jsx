@@ -13,6 +13,7 @@ export const NOTIF_META = {
   blocked: ['bi-slash-circle', 'tone-blocked'],
   complete: ['bi-check2-circle', 'tone-done'],
   status: ['bi-arrow-repeat', 'tone-progress'],
+  suggestion: ['bi-chat-square-quote', 'tone-accent'],
   info: ['bi-info-circle', 'tone-primary'],
 };
 

@@ -1,4 +1,4 @@
-"""Create an account from the command line – the supported way to add faculty accounts.
+"""Create an account from the command line – the supported way to add the first coordinator (and faculty accounts).
 
     python -m app.scripts.create_user --role faculty --name "Dr. Jane Doe" --email jane@college.edu \
         --department "Computer Science" --designation "Professor"
@@ -18,7 +18,7 @@ from app.models import User
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="Create a TaskNest user account.")
-    p.add_argument("--role", choices=["faculty", "leader", "student"], required=True)
+    p.add_argument("--role", choices=["coordinator", "faculty", "panel", "leader", "student"], required=True)
     p.add_argument("--name", required=True)
     p.add_argument("--email", required=True)
     p.add_argument("--department", default="")

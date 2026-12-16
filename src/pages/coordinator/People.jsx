@@ -1,0 +1,108 @@
+import { useCallback, useState } from 'react';
+import { useData } from '../../hooks/useData';
+import { useAsyncAction } from '../../hooks/useAsyncAction';
+import { PageHeader } from '../../components/common/PageHeader';
+import { Card } from '../../components/common/Card';
+import { Person } from '../../components/common/Avatar';
+import { Modal } from '../../components/common/Modal';
+import { Field } from '../../components/common/Field';
+import { Segmented } from '../../components/common/Tabs';
+import { isEmail } from '../../utils/validation';
+import { isApiEnabled } from '../../services/api';
+
+/** Coordinator: faculty guides and review panel members (/coordinator/people). */
+export default function People() {
+  const { users, teams } = useData();
+  const [role, setRole] = useState('panel');
+  const [adding, setAdding] = useState(false);
+  const close = useCallback(() => setAdding(false), []);
+  const list = users.filter((u) => u.role === role);
+  const teamsOf = (u) => teams.filter((t) => (role === 'faculty' ? t.facultyId === u.id : (t.panelIds || []).includes(u.id)));
+
+  return (
+    <>
+      <PageHeader title="Guides & Panel" description="Faculty guides and the review panel members you can assign to teams." actions={<button type="button" className="btn btn-primary" onClick={() => setAdding(true)}><i className="bi bi-person-plus" /> Add account</button>} />
+      <div className="mb-3">
+        <Segmented label="Show" value={role} onChange={setRole} options={[
+          { value: 'panel', label: 'Panel members', count: users.filter((u) => u.role === 'panel').length },
+          { value: 'faculty', label: 'Faculty guides', count: users.filter((u) => u.role === 'faculty').length },
+        ]} />
+      </div>
+      <Card flush>
+        <div className="table-responsive">
+          <table className="table tn-table tn-table-stack mb-0">
+            <thead><tr><th>Name</th><th>Email</th><th>Department</th><th>{role === 'faculty' ? 'Guides' : 'On panel for'}</th></tr></thead>
+            <tbody>
+              {list.map((u) => {
+                const ts = teamsOf(u);
+                return (
+                  <tr key={u.id}>
+                    <td data-label="Name"><Person user={u} meta={u.designation} /></td>
+                    <td data-label="Email" className="small">{u.email}</td>
+                    <td data-label="Department" className="small">{u.department || '—'}</td>
+                    <td data-label={role === 'faculty' ? 'Guides' : 'On panel for'} className="small">{ts.length ? ts.map((t) => t.name).join(', ') : <span className="tn-faint">No teams</span>}</td>
+                  </tr>
+                );
+              })}
+              {!list.length && <tr><td colSpan={4} className="small tn-muted">No accounts yet.</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+      {adding && <AddStaffModal onClose={close} defaultRole={role} />}
+    </>
+  );
+}
+
+function AddStaffModal({ onClose, defaultRole }) {
+  const { actions } = useData();
+  const [v, setV] = useState({ role: defaultRole, name: '', email: '', department: '', designation: '' });
+  const [errors, setErrors] = useState({});
+  const [create, pending] = useAsyncAction(actions.createStaff, (u) => `Account created for ${u.name}`);
+  const set = (k, val) => setV((s) => ({ ...s, [k]: val }));
+
+  const submit = async (e) => {
+    e.preventDefault();
+    const errs = {};
+    if (v.name.trim().length < 3) errs.name = 'Enter the full name.';
+    if (!isEmail(v.email)) errs.email = 'Enter a valid email address.';
+    setErrors(errs);
+    if (Object.keys(errs).length) return;
+    const ok = await create(v);
+    if (ok) onClose();
+  };
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title="Add a guide or panel member"
+      footer={(
+        <>
+          <button type="button" className="btn btn-light" onClick={onClose}>Cancel</button>
+          <button type="submit" form="staff-add-form" className="btn btn-primary" disabled={pending}>{pending && <span className="spinner-border spinner-border-sm" aria-hidden="true" />} Create account</button>
+        </>
+      )}
+    >
+      <form id="staff-add-form" onSubmit={submit} noValidate>
+        <Field label="Role" htmlFor="sa-role">
+          <select id="sa-role" className="form-select" value={v.role} onChange={(e) => set('role', e.target.value)}>
+            <option value="panel">Review panel member</option>
+            <option value="faculty">Faculty guide</option>
+          </select>
+        </Field>
+        <Field label="Full name" htmlFor="sa-name" error={errors.name}>
+          <input id="sa-name" className={`form-control ${errors.name ? 'is-invalid' : ''}`} value={v.name} onChange={(e) => set('name', e.target.value)} placeholder="Dr. Firstname Lastname" />
+        </Field>
+        <Field label="Email" htmlFor="sa-email" error={errors.email}>
+          <input id="sa-email" type="email" className={`form-control ${errors.email ? 'is-invalid' : ''}`} value={v.email} onChange={(e) => set('email', e.target.value)} placeholder="name@college.edu" />
+        </Field>
+        <div className="row g-3">
+          <div className="col-md-6"><Field label="Department" htmlFor="sa-dept" optional className=""><input id="sa-dept" className="form-control" value={v.department} onChange={(e) => set('department', e.target.value)} /></Field></div>
+          <div className="col-md-6"><Field label="Designation" htmlFor="sa-desig" optional className=""><input id="sa-desig" className="form-control" value={v.designation} onChange={(e) => set('designation', e.target.value)} placeholder="Associate Professor" /></Field></div>
+        </div>
+        <p className="small-xs tn-faint mt-3 mb-0"><i className="bi bi-info-circle" /> {isApiEnabled ? <>The new account has no password yet. They set one with <strong>Forgot password</strong> on the sign-in page.</> : <>Demo mode: the new account signs in with the password <code>demo123</code>.</>}</p>
+      </form>
+    </Modal>
+  );
+}

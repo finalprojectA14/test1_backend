@@ -9,10 +9,19 @@ import { daysFromNow, dateTimeFromNow } from '../utils/helpers';
 
 const PASSWORD = 'demo123';
 
+/** Accounts added in seed version 2 (coordinator + review panel). Exported so older demo databases can be upgraded in place. */
+const EXTRA_STAFF = [
+  { id: 'u17', name: 'Dr. Lakshmi Narayanan', email: 'coordinator@tasknest.edu', role: 'coordinator', department: 'Computer Science', designation: 'Project Coordinator', phone: '+91 80 2345 6700', bio: 'Coordinates final-year project reviews, guides and panels.', skills: ['Project Management', 'Assessment'] },
+  { id: 'u18', name: 'Dr. Anil Kumar', email: 'anil.kumar@tasknest.edu', role: 'panel', department: 'Computer Science', designation: 'Professor', phone: '+91 80 2345 6701', bio: 'Review panel member. Distributed systems and software architecture.', skills: ['Software Architecture', 'Cloud'] },
+  { id: 'u19', name: 'Prof. Meenakshi Iyer', email: 'meenakshi.iyer@tasknest.edu', role: 'panel', department: 'Information Technology', designation: 'Associate Professor', phone: '+91 80 2345 6702', bio: 'Review panel member. Databases and information retrieval.', skills: ['Databases', 'Information Retrieval'] },
+];
+
 export const DEMO_ACCOUNTS = [
   { role: 'student', email: 'aarav@tasknest.edu', label: 'Student', name: 'Aarav Sharma' },
   { role: 'leader', email: 'ananya@tasknest.edu', label: 'Team Leader', name: 'Ananya Iyer' },
   { role: 'faculty', email: 'kavitha.rao@tasknest.edu', label: 'Faculty Guide', name: 'Dr. Kavitha Rao' },
+  { role: 'coordinator', email: 'coordinator@tasknest.edu', label: 'Project Coordinator', name: 'Dr. Lakshmi Narayanan' },
+  { role: 'panel', email: 'anil.kumar@tasknest.edu', label: 'Panel Member', name: 'Dr. Anil Kumar' },
 ];
 
 const users = [
@@ -32,6 +41,7 @@ const users = [
   { id: 'u12', name: 'Rohan Kapoor', email: 'rohan@tasknest.edu', role: 'leader', department: 'Computer Science', rollNo: 'CS21-005', phone: '+91 98450 11212', bio: 'Leads Team Delta.', skills: ['PHP', 'MySQL'] },
   { id: 'u13', name: 'Dr. Kavitha Rao', email: 'kavitha.rao@tasknest.edu', role: 'faculty', department: 'Computer Science', designation: 'Associate Professor', phone: '+91 80 2345 6789', bio: 'Guides final-year projects in software engineering and AI.', skills: ['Software Engineering', 'AI'] },
   { id: 'u14', name: 'Prof. Suresh Menon', email: 'suresh.menon@tasknest.edu', role: 'faculty', department: 'Computer Science', designation: 'Assistant Professor', phone: '+91 80 2345 6790', bio: 'Database systems and web technologies.', skills: ['Databases', 'Web'] },
+  ...EXTRA_STAFF,
 ].map((u) => ({ ...u, password: PASSWORD, joinedAt: dateTimeFromNow(-120) }));
 
 const teams = [
@@ -41,6 +51,7 @@ const teams = [
     description: 'Final-year CSE team building campus-focused mobile solutions.',
     leaderId: 'u10',
     facultyId: 'u13',
+    panelIds: ['u18', 'u19'],
     members: [
       { userId: 'u10', role: 'Team Leader', joinedAt: dateTimeFromNow(-210) },
       { userId: 'u1', role: 'Frontend Developer', joinedAt: dateTimeFromNow(-210) },
@@ -56,6 +67,7 @@ const teams = [
     description: 'IT team exploring applied NLP for recruitment.',
     leaderId: 'u11',
     facultyId: 'u13',
+    panelIds: ['u18'],
     members: [
       { userId: 'u11', role: 'Team Leader', joinedAt: dateTimeFromNow(-55) },
       { userId: 'u5', role: 'ML Engineer', joinedAt: dateTimeFromNow(-55) },
@@ -70,6 +82,7 @@ const teams = [
     description: 'Library digitisation project team.',
     leaderId: 'u12',
     facultyId: 'u14',
+    panelIds: ['u19'],
     members: [
       { userId: 'u12', role: 'Team Leader', joinedAt: dateTimeFromNow(-85) },
       { userId: 'u8', role: 'Backend Developer', joinedAt: dateTimeFromNow(-85) },
@@ -300,14 +313,127 @@ const notifications = [
   { userId: 'u11', title: 'Task overdue', message: '“REST API layer” (Meera Joshi) is overdue.', type: 'overdue', link: 'tasks/k27', createdAt: dateTimeFromNow(0, -6) },
 ].map((nt, i) => ({ id: `n${i + 1}`, read: false, ...nt }));
 
+// ---------------------------------------------------------------------------
+// Project review meetings (Review 0 … Final Review) and panel suggestions – seed version 2
+// ---------------------------------------------------------------------------
+const att = (id, name, size, uploadedBy, daysAgo, kind = 'Presentation') => ({
+  id, name, size, type: name.endsWith('.pdf') ? 'application/pdf' : name.endsWith('.pptx') ? 'application/vnd.openxmlformats-officedocument.presentationml.presentation' : 'application/octet-stream',
+  kind, uploadedBy, uploadedAt: dateTimeFromNow(-daysAgo), stored: false,
+});
+const marks = (pairs) => pairs.map(([userId, score]) => ({ userId, score }));
+
+const reviewSeed = [
+  {
+    id: 'r1', projectId: 'p1', stage: 'Review 0', status: 'Completed', date: daysFromNow(-55), mode: 'Offline', venue: 'Seminar Hall 2',
+    panelIds: ['u18', 'u19'], externalPanel: [], maxMarks: 10,
+    marks: marks([['u10', 9], ['u1', 8], ['u2', 8], ['u3', 7], ['u4', 7]]),
+    comments: 'Problem statement is clear and relevant to the campus. Literature survey needs two more recent papers on indoor positioning.',
+    requirementChanges: [
+      { id: 'rc1', text: 'Add at least two recent papers (2023+) on indoor positioning to the survey', done: true },
+      { id: 'rc2', text: 'Include wheelchair-accessible routes as a core objective, not an extension', done: true },
+    ],
+    attachments: [att('ra1', 'review0-abstract.pdf', 284000, 'u10', 56, 'Abstract'), att('ra2', 'review0-slides.pptx', 2310000, 'u10', 56)],
+    summary: 'Topic approved. Team to strengthen the literature survey and treat accessibility as a primary objective.',
+    createdBy: 'u13', createdAt: dateTimeFromNow(-58), updatedAt: dateTimeFromNow(-55),
+  },
+  {
+    id: 'r2', projectId: 'p1', stage: 'Review 1', status: 'Completed', date: daysFromNow(-21), mode: 'Offline', venue: 'Seminar Hall 2',
+    panelIds: ['u18', 'u19'], externalPanel: ['Mr. Sanjay Rao (Industry, MapTech)'], maxMarks: 20,
+    marks: marks([['u10', 17], ['u1', 16], ['u2', 15], ['u3', 14], ['u4', 13]]),
+    comments: 'Good design documents and a working map prototype. Route-finding is not demonstrated yet. Backend API contracts should be documented.',
+    requirementChanges: [
+      { id: 'rc3', text: 'Document the REST API contracts (OpenAPI) before Review 2', done: false },
+      { id: 'rc4', text: 'Demonstrate indoor route-finding between at least two buildings', done: false },
+      { id: 'rc5', text: 'Replace the event board mock data with the department notice feed', done: true },
+    ],
+    attachments: [att('ra3', 'review1-design-document.pdf', 1840000, 'u10', 22, 'Report'), att('ra4', 'review1-slides.pdf', 3120000, 'u10', 22)],
+    summary: '60% of the design is complete. Panel expects route-finding and API documentation at Review 2.',
+    createdBy: 'u13', createdAt: dateTimeFromNow(-25), updatedAt: dateTimeFromNow(-20),
+  },
+  {
+    id: 'r3', projectId: 'p1', stage: 'Review 2', status: 'Scheduled', date: daysFromNow(9), mode: 'Offline', venue: 'Seminar Hall 2',
+    panelIds: ['u18', 'u19'], externalPanel: [], maxMarks: 30, marks: [], comments: '', requirementChanges: [], attachments: [], summary: '',
+    createdBy: 'u10', createdAt: dateTimeFromNow(-4), updatedAt: dateTimeFromNow(-4),
+  },
+  {
+    id: 'r4', projectId: 'p2', stage: 'Review 0', status: 'Completed', date: daysFromNow(-40), mode: 'Online', venue: 'Google Meet',
+    panelIds: ['u18'], externalPanel: [], maxMarks: 10,
+    marks: marks([['u11', 8], ['u5', 9], ['u6', 7], ['u7', 7]]),
+    comments: 'Scope is broad. Bias evaluation is a strong differentiator – keep it.',
+    requirementChanges: [{ id: 'rc6', text: 'Limit the first release to software-engineering job descriptions', done: true }],
+    attachments: [att('ra5', 'review0-proposal.pdf', 412000, 'u11', 41, 'Abstract')],
+    summary: 'Approved with reduced scope. Fairness evaluation to remain in the plan.',
+    createdBy: 'u13', createdAt: dateTimeFromNow(-42), updatedAt: dateTimeFromNow(-40),
+  },
+  {
+    id: 'r5', projectId: 'p2', stage: 'Review 1', status: 'Scheduled', date: daysFromNow(5), mode: 'Online', venue: 'Google Meet',
+    panelIds: ['u18'], externalPanel: [], maxMarks: 20, marks: [], comments: '', requirementChanges: [], attachments: [], summary: '',
+    createdBy: 'u13', createdAt: dateTimeFromNow(-6), updatedAt: dateTimeFromNow(-6),
+  },
+  {
+    id: 'r6', projectId: 'p4', stage: 'Review 0', status: 'Completed', date: daysFromNow(-75), mode: 'Offline', venue: 'Lab 4',
+    panelIds: ['u19'], externalPanel: [], maxMarks: 10,
+    marks: marks([['u12', 8], ['u8', 8], ['u9', 7]]),
+    comments: 'Well-understood domain. Fine rules must follow the library policy document.',
+    requirementChanges: [{ id: 'rc7', text: 'Use the official library fine policy for calculations', done: true }],
+    attachments: [att('ra6', 'review0-abstract.pdf', 198000, 'u12', 76, 'Abstract')],
+    summary: 'Approved.',
+    createdBy: 'u14', createdAt: dateTimeFromNow(-77), updatedAt: dateTimeFromNow(-75),
+  },
+  {
+    id: 'r7', projectId: 'p4', stage: 'Review 1', status: 'Completed', date: daysFromNow(-30), mode: 'Offline', venue: 'Lab 4',
+    panelIds: ['u19'], externalPanel: [], maxMarks: 20,
+    marks: marks([['u12', 15], ['u8', 16], ['u9', 12]]),
+    comments: 'Issue/return workflow works. The e-book reader is behind schedule.',
+    requirementChanges: [{ id: 'rc8', text: 'Show a working e-book reader before the final review', done: false }],
+    attachments: [att('ra7', 'review1-progress-report.pdf', 960000, 'u12', 31, 'Report')],
+    summary: 'Progress acceptable. E-book reader is the main risk for the final review.',
+    createdBy: 'u14', createdAt: dateTimeFromNow(-32), updatedAt: dateTimeFromNow(-30),
+  },
+  {
+    id: 'r8', projectId: 'p4', stage: 'Final Review', status: 'Scheduled', date: daysFromNow(12), mode: 'Offline', venue: 'Seminar Hall 1',
+    panelIds: ['u19'], externalPanel: [], maxMarks: 50, marks: [], comments: '', requirementChanges: [], attachments: [], summary: '',
+    createdBy: 'u17', createdAt: dateTimeFromNow(-2), updatedAt: dateTimeFromNow(-2),
+  },
+];
+
+const suggestionSeed = [
+  { id: 'sg1', projectId: 'p1', teamId: 't1', authorId: 'u18', visibility: 'team', recipientId: null, text: 'For Review 2, show a live demo of the route between the library and the CSE block rather than screenshots.', createdAt: dateTimeFromNow(-3), acknowledged: false },
+  { id: 'sg2', projectId: 'p1', teamId: 't1', authorId: 'u18', visibility: 'leader', recipientId: 'u10', text: 'Several tasks are overdue. Please rebalance the work so the accessibility audit is not blocking the release.', createdAt: dateTimeFromNow(-2), acknowledged: false },
+  { id: 'sg3', projectId: 'p1', teamId: 't1', authorId: 'u19', visibility: 'member', recipientId: 'u3', text: 'Rahul – keep the API contract in an OpenAPI file in the repository; the panel will ask for it.', createdAt: dateTimeFromNow(-1), acknowledged: false },
+  { id: 'sg4', projectId: 'p2', teamId: 't2', authorId: 'u18', visibility: 'member', recipientId: 'u6', text: 'The REST API layer is overdue. Share a short plan with your leader on how you will close it this week.', createdAt: dateTimeFromNow(-1, -3), acknowledged: false },
+];
+
+const staffNotifications = [
+  { userId: 'u17', title: 'Review scheduled', message: 'Final Review for “E-Library Management Portal” is scheduled.', type: 'review', link: 'reviews/r8', createdAt: dateTimeFromNow(-2) },
+  { userId: 'u18', title: 'Upcoming review', message: 'Review 1 for “AI Resume Screening System” is in 5 days.', type: 'review', link: 'reviews/r5', createdAt: dateTimeFromNow(-1) },
+  { userId: 'u10', title: 'Panel suggestion', message: 'Dr. Anil Kumar sent you a private suggestion.', type: 'suggestion', link: 'suggestions', createdAt: dateTimeFromNow(-2) },
+  { userId: 'u3', title: 'Panel suggestion', message: 'Prof. Meenakshi Iyer sent you a suggestion.', type: 'suggestion', link: 'suggestions', createdAt: dateTimeFromNow(-1) },
+].map((nt, i) => ({ id: `n-v2-${i + 1}`, read: false, ...nt }));
+
+export const SEED_VERSION = 2;
+
+/** Version-2 additions, used to upgrade a demo database saved by an older version without losing user changes. */
+export function buildV2Additions() {
+  return {
+    users: EXTRA_STAFF.map((u) => ({ ...u, password: PASSWORD, joinedAt: dateTimeFromNow(-120) })),
+    panelIds: Object.fromEntries(teams.map((t) => [t.id, t.panelIds])),
+    reviews: structuredClone(reviewSeed),
+    suggestions: structuredClone(suggestionSeed),
+    notifications: structuredClone(staffNotifications),
+  };
+}
+
 export function buildSeed() {
   return {
-    version: 1,
+    version: SEED_VERSION,
+    reviews: structuredClone(reviewSeed),
+    suggestions: structuredClone(suggestionSeed),
     users: structuredClone(users),
     teams: structuredClone(teams),
     projects: structuredClone(projects),
     tasks: structuredClone(tasks),
     activities: buildActivities(),
-    notifications: structuredClone(notifications),
+    notifications: [...structuredClone(staffNotifications), ...structuredClone(notifications)],
   };
 }

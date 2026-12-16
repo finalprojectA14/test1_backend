@@ -1,10 +1,10 @@
 from fastapi import APIRouter
 from sqlalchemy import func, select
 
-from app.api.deps import DB, CurrentUser, LeaderUser
+from app.api.deps import DB, CoordinatorUser, CurrentUser, LeaderUser
 from app.core.errors import AppError
-from app.models import Team, TeamMember, User
-from app.schemas.team import MemberAdd, MemberRoleUpdate, TeamCreate, TeamOut, TeamUpdate
+from app.models import Team, TeamMember, TeamPanelMember, User
+from app.schemas.team import MemberAdd, MemberRoleUpdate, TeamCreate, TeamOut, TeamStaffUpdate, TeamUpdate
 from app.services import access
 from app.services.events import active_project_id, log_activity, notify
 
@@ -130,4 +130,31 @@ def update_member_role(team_id: str, user_id: str, body: MemberRoleUpdate, db: D
     log_activity(db, user_id=user.id, project_id=active_project_id(db, team.id), type="team", message=f"changed {member.name}’s role to {role}")
     notify(db, user_id=user_id, title="Role updated", message=f"Your role in {team.name} is now {role}.")
     db.commit()
+    return team
+
+
+@router.put("/{team_id}/staff", response_model=TeamOut)
+def assign_staff(team_id: str, body: TeamStaffUpdate, db: DB, user: CoordinatorUser):
+    """Coordinator: set the team's faculty guide and review panel."""
+    team = access.get_team_or_404(db, team_id)
+    _faculty_or_422(db, body.faculty_id)
+    panel_ids = list(dict.fromkeys(p for p in body.panel_ids if p and p != body.faculty_id))
+    if panel_ids:
+        valid = set(db.scalars(select(User.id).where(User.id.in_(panel_ids), User.is_active.is_(True), User.role.in_(("panel", "faculty")))))
+        if len(valid) != len(panel_ids):
+            raise AppError("Panel members must be active panel or faculty accounts.", 422)
+    before = set(team.panel_ids)
+    guide_changed = team.faculty_id != body.faculty_id
+    team.faculty_id = body.faculty_id
+    team.panel_links.clear()
+    db.flush()
+    team.panel_links.extend(TeamPanelMember(user_id=uid, position=i) for i, uid in enumerate(panel_ids))
+    log_activity(db, user_id=user.id, project_id=active_project_id(db, team.id), type="team", message=f"updated the guide and review panel of {team.name}")
+    if guide_changed:
+        notify(db, user_id=body.faculty_id, title="New team assigned", message=f"You are now the guide for {team.name}.", link=f"teams/{team.id}")
+    for uid in panel_ids:
+        if uid not in before:
+            notify(db, user_id=uid, title="Added to a review panel", message=f"You are on the review panel for {team.name}.", link="projects")
+    db.commit()
+    db.refresh(team)
     return team

@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from sqlalchemy import text
 
-from app.api.routes import activities, auth, notifications, progress, projects, reports, tasks, teams, users
+from app.api.routes import activities, auth, notifications, progress, projects, reports, reviews, suggestions, tasks, teams, users
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 from app.db.session import engine
@@ -51,7 +51,7 @@ def create_app() -> FastAPI:
         return response
 
     register_error_handlers(app)
-    for module in (auth, users, teams, projects, tasks, notifications, activities, progress, reports):
+    for module in (auth, users, teams, projects, tasks, notifications, activities, progress, reports, reviews, suggestions):
         app.include_router(module.router, prefix="/api")
 
     @app.get("/api/health", tags=["health"])

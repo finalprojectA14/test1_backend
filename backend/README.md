@@ -10,7 +10,7 @@ REST backend for the TaskNest React frontend in the repository root. It replaces
 | Migrations | Alembic |
 | Validation | Pydantic v2 (camelCase JSON, same shapes as the frontend) |
 | Auth | JWT (PyJWT, HS256) + bcrypt password hashing |
-| API testing | pytest (62 tests, 96% coverage) and a Postman collection (56 requests, run with Newman) |
+| API testing | pytest (71 tests, 97% coverage) and a Postman collection (75 requests, run with Newman) |
 
 ## Quick start (local)
 
@@ -80,17 +80,20 @@ Then run `npm run dev`. The top bar badge changes from **Demo data** to **Live A
 
 ### Demo accounts
 
-All seeded accounts use the password `demo123` (stored as a bcrypt hash). They are the same as the frontend's demo mode: `aarav@tasknest.edu` (student), `ananya@tasknest.edu` (team leader), `kavitha.rao@tasknest.edu` (faculty), and the others listed in the root README. To restore the demo data, run `python -m app.seed.seed --reset`. This deletes all data, so it asks for confirmation.
+All seeded accounts use the password `demo123` (stored as a bcrypt hash). They are the same as the frontend's demo mode: `aarav@tasknest.edu` (student), `ananya@tasknest.edu` (team leader), `kavitha.rao@tasknest.edu` (faculty), `coordinator@tasknest.edu` (project coordinator), `anil.kumar@tasknest.edu` (review panel), and the others listed in the root README. To restore the demo data, run `python -m app.seed.seed --reset`. This deletes all data, so it asks for confirmation.
 
-### Faculty accounts
+### Coordinator, faculty and panel accounts
 
-Public sign-up offers **Student** and **Team Leader** only, so nobody can make themselves a faculty guide. An administrator creates faculty accounts:
+Public sign-up offers **Student** and **Team Leader** only, so nobody can make themselves staff.
+
+- An administrator creates the first **project coordinator** (and can create faculty accounts) with the script below.
+- The coordinator then adds **faculty guides** and **review panel members** in the app (Guides & Panel, `POST /users/staff`). Those accounts start without a password; the person sets one with *Forgot password*.
 
 ```bash
-python -m app.scripts.create_user --role faculty --name "Dr. Jane Doe" --email jane@college.edu --department "Computer Science" --designation "Professor"
+python -m app.scripts.create_user --role coordinator --name "Dr. Jane Doe" --email jane@college.edu --department "Computer Science" --designation "Project Coordinator"
 ```
 
-The script prompts for the password, so it never appears in shell history.
+`--role` accepts `coordinator`, `faculty`, `panel`, `leader` or `student`. The script prompts for the password, so it never appears in shell history.
 
 ## Configuration (`backend/.env`)
 
@@ -101,8 +104,8 @@ The script prompts for the password, so it never appears in shell history.
 | `SECRET_KEY` | placeholder | Signs JWTs. At least 32 characters of random text. Never commit it. |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `480` | Session length. After it expires the frontend signs the user out automatically. |
 | `CORS_ORIGINS` | `http://localhost:5173,http://localhost:4173` | Comma-separated list of frontend origins allowed to call the API. |
-| `UPLOAD_DIR` | `uploads` | Evidence files are stored here, relative to `backend/`. |
-| `MAX_UPLOAD_MB` | `10` | Maximum evidence file size. |
+| `UPLOAD_DIR` | `uploads` | Evidence and review files are stored here, relative to `backend/`. |
+| `MAX_UPLOAD_MB` | `10` | Maximum evidence and review file size. |
 | `FRONTEND_URL` | `http://localhost:5173` | Used to build password-reset links. |
 | `BCRYPT_ROUNDS` | `12` | Lowered only in tests to make them faster. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_STARTTLS` | empty / `587` | Optional. When `SMTP_HOST` is set, password-reset links are emailed (Python's built-in `smtplib`); otherwise they are written to the server log. |
@@ -125,6 +128,10 @@ All paths are under `/api`. Every endpoint except login, register, forgot-passwo
 | Activity history | `GET /activities?projectId=&userId=&type=&from=&to=` |
 | Progress | `GET /progress/projects/:id`, `GET /progress/projects/:id/contribution`, `GET /progress/members/:id` |
 | Reports | `GET /reports/projects/:id/summary` (JSON), `GET /reports/projects/:id/contribution.csv` |
+| Coordinator | `PUT /teams/:id/staff` (guide + review panel), `POST /users/staff` (add a faculty or panel account) |
+| Project reviews | `GET /reviews`, `GET /reviews/:id`, `POST /reviews`, `PUT /reviews/:id`, `DELETE /reviews/:id`, `POST /reviews/:id/requirements/:rcId/toggle` |
+| Review files | `POST /reviews/:id/attachments` (multipart: `file`, `kind`), `GET /reviews/:id/attachments/:aid`, `DELETE /reviews/:id/attachments/:aid` |
+| Panel suggestions | `GET /suggestions`, `POST /suggestions`, `PATCH /suggestions/:id/acknowledge`, `DELETE /suggestions/:id` |
 | Health | `GET /health` |
 
 Errors always come back as `{ "message": "...", "errors"?: [...] }`, which the frontend shows as a toast or form error.
@@ -135,6 +142,8 @@ Errors always come back as `{ "message": "...", "errors"?: [...] }`, which the f
 - Faculty see the teams they guide.
 - Leaders see the teams they lead or belong to.
 - Students see the teams they belong to.
+- The project coordinator sees every team.
+- Review panel members see the teams whose panel they sit on.
 - Everyone also sees tasks assigned to them.
 - Anything outside that scope returns `404`, so its existence isn't revealed.
 
@@ -146,8 +155,20 @@ Errors always come back as `{ "message": "...", "errors"?: [...] }`, which the f
 | Change a task's status, tick subtasks, upload evidence | The assignee or the team leader |
 | Review evidence (feedback is required for "Needs Revision") | The team's faculty guide |
 | Add faculty remarks to a project (faculty can't change anything else) | The team's faculty guide |
-| Comment on a task | Anyone who can see the task |
+| Comment on a task | Anyone who can see the task, except review panel members |
+| Assign a team's guide and review panel; add faculty and panel accounts | The project coordinator |
+| Add a review and edit its details, comments, requirement changes, files and summary | The team leader, the team's guide, the coordinator |
+| Enter marks, change maximum marks, delete a review | The team's guide, the coordinator |
+| Send a panel suggestion | A review panel member of that team |
+| Mark a suggestion as addressed | Its recipient (for team-wide ones, the team leader) |
 | Remove evidence | The uploader, until it's approved; the team leader at any time |
+
+**Reviews and suggestions**
+- One review per stage per project: Review 0, 1, 2, 3 and Final Review (`409` for a duplicate).
+- Marks go only to team members and must be between 0 and the maximum.
+- Review files use the same storage and limits as evidence (`UPLOAD_DIR/review-<id>/`, `MAX_UPLOAD_MB`, allowed file types).
+- Panel members have read-only access: they can't change tasks, projects or reviews, or comment on tasks.
+- Private suggestions (to the leader or one member) are returned only to their author and recipient – not even to the guide or the coordinator. Team-wide ones go to the team, its guide, its panel and coordinators.
 
 **Tasks**
 - A task can't move to In Progress or Completed while any of its dependencies is unfinished (`409`).
@@ -226,11 +247,12 @@ backend/
 │   ├── models/            SQLAlchemy models (13 tables)
 │   ├── schemas/           Pydantic request/response models (camelCase)
 │   ├── api/deps.py        current user from the Bearer token, role guards
-│   ├── api/routes/        auth, users, teams, projects, tasks, notifications, activities, progress, reports
+│   ├── api/routes/        auth, users, teams, projects, tasks, notifications, activities, progress, reports,
+│   │                      reviews, suggestions
 │   ├── services/          access rules, activity/notifications, progress formulas, file storage, serializers
 │   ├── seed/              demo data (exported from the frontend's mockData.js) + loader
-│   └── scripts/           create_user (faculty accounts)
-├── alembic/               migrations (0001 initial schema, 0002 microsecond timestamps)
+│   └── scripts/           create_user (coordinator / faculty accounts)
+├── alembic/               migrations (0001 initial schema, 0002 microsecond timestamps, 0003 reviews & panels)
 ├── postman/               collection, environment, fixture file
 ├── tests/                 pytest suite
 ├── requirements.txt       runtime dependencies (pinned)
