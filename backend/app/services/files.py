@@ -61,6 +61,29 @@ def _blob_folder_prefix(folder: str) -> str:
     return _blob_key(folder).rstrip("/") + "/"
 
 
+class VercelHeadersMiddleware:
+    """Pure ASGI middleware: makes the request's x-vercel-oidc-token visible to the Blob SDK.
+
+    It runs in the same context as the endpoint (and the thread pool copies that context), so the
+    SDK's OIDC lookup finds the token of the current request.
+    """
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http":
+            token = next((v.decode("latin-1") for k, v in scope["headers"] if k == b"x-vercel-oidc-token"), None)
+            if token:
+                try:
+                    from vercel.headers import set_headers
+                except ImportError:  # pragma: no cover - vercel-blob not installed
+                    set_headers = None
+                if set_headers:
+                    set_headers({"x-vercel-oidc-token": token})
+        await self.app(scope, receive, send)
+
+
 # ---------------------------------------------------------------- public API
 
 async def save_upload(folder: str, upload: UploadFile) -> tuple[str, str, int, str]:

@@ -92,3 +92,15 @@ def test_create_user_script(monkeypatch, client):
     assert create_user.main(["--role", "faculty", "--name", "Dup", "--email", "new.guide@college.edu"]) == 1  # duplicate
     answers = iter(["short", "short"])
     assert create_user.main(["--role", "faculty", "--name", "Weak", "--email", "weak@college.edu"]) == 1
+
+
+def test_seed_timestamps_are_never_in_the_future():
+    from sqlalchemy import func, select
+
+    from app.db.base import utcnow
+    from app.db.session import SessionLocal
+    from app.models import Activity, Notification
+
+    with SessionLocal() as db:
+        latest = max(db.scalar(select(func.max(Notification.created_at))), db.scalar(select(func.max(Activity.created_at))))
+    assert latest <= utcnow()

@@ -6,6 +6,7 @@ import io
 import ssl
 import sys
 import types
+from contextvars import ContextVar
 from dataclasses import dataclass
 
 import pytest
@@ -32,12 +33,18 @@ class _Got:
     body: bytes
 
 
+_headers: ContextVar = ContextVar("fake_vercel_headers", default=None)
+
+
 class FakeBlobStore:
     def __init__(self):
         self.objects: dict[str, tuple[bytes, str, str]] = {}
         self.fail = False
+        self.oidc_tokens: list[str | None] = []
 
     def put_blob(self, pathname, body, *, access, content_type=None, content_length=None, **_):
+        # Like the real SDK, look up the request's OIDC token in the vercel.headers context.
+        self.oidc_tokens.append((_headers.get() or {}).get("x-vercel-oidc-token"))
         if self.fail:
             raise BlobError("service down")
         assert access == "private" and content_length == len(body)
@@ -67,12 +74,16 @@ def blob(monkeypatch):
     errors.BlobError, errors.BlobNotFoundError = BlobError, BlobNotFoundError
     pkg = types.ModuleType("vercel.blob")
     pkg.sync, pkg.errors = sync, errors
+    headers = types.ModuleType("vercel.headers")
+    headers.set_headers, headers.get_headers = _headers.set, _headers.get
     root = types.ModuleType("vercel")
-    root.blob = pkg
-    for name, mod in {"vercel": root, "vercel.blob": pkg, "vercel.blob.sync": sync, "vercel.blob.errors": errors}.items():
+    root.blob, root.headers = pkg, headers
+    modules = {"vercel": root, "vercel.blob": pkg, "vercel.blob.sync": sync, "vercel.blob.errors": errors, "vercel.headers": headers}
+    for name, mod in modules.items():
         monkeypatch.setitem(sys.modules, name, mod)
     settings = get_settings()
-    monkeypatch.setattr(settings, "blob_read_write_token", "vercel_blob_rw_fake_token")
+    monkeypatch.setattr(settings, "blob_store_id", "store_fake")  # Vercel's default (OIDC) connection
+    monkeypatch.setattr(settings, "blob_read_write_token", "")
     monkeypatch.setattr(settings, "storage_backend", "")
     assert settings.storage == "blob"
     return store
@@ -100,6 +111,15 @@ def test_evidence_in_blob_store(client, as_user, blob):
 
     assert client.delete(f"/api/tasks/k5/evidence/{ev['id']}", headers=leader).status_code == 200
     assert blob.objects == {}
+
+
+def test_oidc_token_from_request_reaches_blob_sdk(client, as_user, blob):
+    student = as_user("student")
+    r = client.post("/api/tasks/k5/evidence", files=_pdf(), headers={**student, "x-vercel-oidc-token": "oidc-abc"})
+    assert r.status_code == 201, r.text
+    r = client.post("/api/tasks/k5/evidence", files=_pdf(), headers=student)  # no header: nothing leaks over
+    assert r.status_code == 201, r.text
+    assert blob.oidc_tokens == ["oidc-abc", None]
 
 
 def test_blob_missing_file_and_failures(client, as_user, blob):
@@ -138,12 +158,13 @@ def test_upload_on_vercel_without_blob_is_refused(client, as_user, monkeypatch):
 
 
 def test_storage_settings_validation():
-    base = {"secret_key": "x" * 40}
-    assert Settings(**base, blob_read_write_token="", storage_backend="").storage == "local"
-    assert Settings(**base, blob_read_write_token="tok", storage_backend="").storage == "blob"
-    assert Settings(**base, blob_read_write_token="tok", storage_backend="LOCAL").storage == "local"
-    with pytest.raises(RuntimeError, match="BLOB_READ_WRITE_TOKEN"):
-        Settings(**base, blob_read_write_token="", storage_backend="blob").check_production_safety()
+    base = {"secret_key": "x" * 40, "blob_store_id": "", "blob_read_write_token": ""}
+    assert Settings(**base, storage_backend="").storage == "local"
+    assert Settings(**{**base, "blob_read_write_token": "tok"}, storage_backend="").storage == "blob"
+    assert Settings(**{**base, "blob_store_id": "store_1"}, storage_backend="").storage == "blob"
+    assert Settings(**{**base, "blob_store_id": "store_1"}, storage_backend="LOCAL").storage == "local"
+    with pytest.raises(RuntimeError, match="BLOB_STORE_ID"):
+        Settings(**base, storage_backend="blob").check_production_safety()
     with pytest.raises(RuntimeError, match="STORAGE_BACKEND"):
         Settings(**base, storage_backend="s3").check_production_safety()
 

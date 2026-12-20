@@ -26,8 +26,11 @@ class Settings(BaseSettings):
     database_ssl: bool = False
     database_ssl_ca: str = ""
     # File storage: "local" (UPLOAD_DIR on disk) or "blob" (Vercel Blob, private store).
-    # Empty = "blob" when BLOB_READ_WRITE_TOKEN is set, otherwise "local".
+    # Empty = "blob" when a Blob store is connected (BLOB_STORE_ID or BLOB_READ_WRITE_TOKEN), otherwise "local".
+    # Vercel sets these when a Blob store is connected to the project: BLOB_STORE_ID (OIDC, the default)
+    # and/or BLOB_READ_WRITE_TOKEN (when the read-write token option is chosen).
     storage_backend: str = ""
+    blob_store_id: str = ""
     blob_read_write_token: str = ""
     blob_prefix: str = "tasknest"
     frontend_url: str = "http://localhost:5173"
@@ -64,7 +67,11 @@ class Settings(BaseSettings):
         choice = self.storage_backend.strip().lower()
         if choice:
             return choice
-        return "blob" if self.blob_read_write_token else "local"
+        return "blob" if self.blob_connected else "local"
+
+    @property
+    def blob_connected(self) -> bool:
+        return bool(self.blob_store_id.strip() or self.blob_read_write_token.strip())
 
     @property
     def upload_path(self) -> Path:
@@ -76,8 +83,8 @@ class Settings(BaseSettings):
             raise RuntimeError("Refusing to start in production with the placeholder SECRET_KEY. Set SECRET_KEY in the environment.")
         if self.storage not in ("local", "blob"):
             raise RuntimeError("STORAGE_BACKEND must be 'local' or 'blob'.")
-        if self.storage == "blob" and not self.blob_read_write_token:
-            raise RuntimeError("STORAGE_BACKEND=blob needs BLOB_READ_WRITE_TOKEN (connect a Blob store to the Vercel project).")
+        if self.storage == "blob" and not self.blob_connected:
+            raise RuntimeError("STORAGE_BACKEND=blob needs a connected Blob store (BLOB_STORE_ID or BLOB_READ_WRITE_TOKEN).")
 
 
 @lru_cache

@@ -108,8 +108,9 @@ python -m app.scripts.create_user --role coordinator --name "Dr. Jane Doe" --ema
 | `MAX_UPLOAD_MB` | `10` | Maximum evidence and review file size. Use `4` on Vercel. |
 | `DATABASE_SSL` | `false` | `true` connects with TLS and verifies the server certificate and host name. Required for TiDB Cloud. |
 | `DATABASE_SSL_CA` | empty | Optional CA bundle file for `DATABASE_SSL`. Empty = the system's trusted CAs. |
-| `STORAGE_BACKEND` | auto | `local` (files in `UPLOAD_DIR`) or `blob` (private Vercel Blob store). Empty = `blob` when `BLOB_READ_WRITE_TOKEN` is set. |
-| `BLOB_READ_WRITE_TOKEN` | empty | Set by Vercel when a Blob store is connected to the project. Secret. |
+| `STORAGE_BACKEND` | auto | `local` (files in `UPLOAD_DIR`) or `blob` (private Vercel Blob store). Empty = `blob` when a Blob store is connected (`BLOB_STORE_ID` or `BLOB_READ_WRITE_TOKEN`). |
+| `BLOB_STORE_ID` | empty | Set by Vercel when a Blob store is connected (OIDC sign-in, the default). |
+| `BLOB_READ_WRITE_TOKEN` | empty | Set by Vercel if you connect with the read-write token option. Secret. |
 | `BLOB_PREFIX` | `tasknest` | Folder inside the Blob store. |
 | `FRONTEND_URL` | `http://localhost:5173` | Used to build password-reset links. |
 | `BCRYPT_ROUNDS` | `12` | Lowered only in tests to make them faster. |

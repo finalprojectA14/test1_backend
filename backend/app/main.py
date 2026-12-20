@@ -15,6 +15,7 @@ from app.api.routes import activities, auth, notifications, progress, projects, 
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 from app.db.session import engine
+from app.services.files import VercelHeadersMiddleware
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -49,6 +50,10 @@ def create_app() -> FastAPI:
         if settings.is_production:
             response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
         return response
+
+    # Vercel sends each function request a short-lived OIDC token in the x-vercel-oidc-token header.
+    # The Blob SDK reads it from the vercel.headers context; this exposes it there (no-op otherwise).
+    app.add_middleware(VercelHeadersMiddleware)
 
     register_error_handlers(app)
     for module in (auth, users, teams, projects, tasks, notifications, activities, progress, reports, reviews, suggestions):

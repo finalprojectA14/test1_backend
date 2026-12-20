@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.security import hash_password
-from app.db.base import Base
+from app.db.base import Base, utcnow
 from app.db.session import SessionLocal
 from app.models import (
     Activity, Comment, Evidence, Notification, Project, Review, ReviewAttachment, ReviewMark, ReviewRequirement, Subtask, Suggestion, Task,
@@ -44,8 +44,36 @@ def wipe(db: Session) -> None:
     db.commit()
 
 
+def _latest_timestamp(node) -> datetime | None:
+    """Latest "...At" timestamp anywhere in the seed data."""
+    found: list[datetime] = []
+
+    def walk(n):
+        if isinstance(n, dict):
+            for k, v in n.items():
+                if k.endswith("At") and isinstance(v, str) and "T" in v:
+                    found.append(_dt(v, timedelta()))
+                else:
+                    walk(v)
+        elif isinstance(n, list):
+            for v in n:
+                walk(v)
+
+    walk(node)
+    return max(found, default=None)
+
+
 def load(db: Session, data: dict, today: date | None = None) -> dict[str, int]:
-    shift = timedelta(days=((today or date.today()) - date.fromisoformat(data["generatedOn"])).days)
+    # Dates (deadlines, review dates) move by whole days so "due in 3 days" stays true.
+    day_shift = timedelta(days=((today or date.today()) - date.fromisoformat(data["generatedOn"])).days)
+    # Timestamps move by the same days, but never into the future: the seed was generated late in
+    # the day, so loading it earlier in the day would otherwise date some items after "now".
+    shift = day_shift
+    latest = _latest_timestamp(data)
+    if latest is not None and today is None:
+        overshoot = latest + shift - utcnow()
+        if overshoot > timedelta():
+            shift -= overshoot + timedelta(minutes=1)
     pw = hash_password(DEMO_PASSWORD)
     for u in data["users"]:
         db.add(User(
@@ -63,7 +91,7 @@ def load(db: Session, data: dict, today: date | None = None) -> dict[str, int]:
     for p in data["projects"]:
         db.add(Project(
             id=p["id"], title=p["title"], description=p["description"], team_id=p["teamId"], category=p["category"], status=p["status"],
-            start_date=_d(p["startDate"], shift), end_date=_d(p["endDate"], shift), tech_stack=p.get("techStack", []),
+            start_date=_d(p["startDate"], day_shift), end_date=_d(p["endDate"], day_shift), tech_stack=p.get("techStack", []),
             objectives=p.get("objectives", []), faculty_remarks=p.get("facultyRemarks", "") or "", created_by=p.get("createdBy"),
             created_at=_dt(p.get("createdAt"), shift), completed_at=_dt(p.get("completedAt"), shift),
         ))
@@ -71,7 +99,7 @@ def load(db: Session, data: dict, today: date | None = None) -> dict[str, int]:
     for k in data["tasks"]:
         task = Task(
             id=k["id"], project_id=k["projectId"], title=k["title"], description=k.get("description", ""), assignee_id=k.get("assigneeId"),
-            created_by=k.get("createdBy"), priority=k["priority"], deadline=_d(k["deadline"], shift), status=k["status"],
+            created_by=k.get("createdBy"), priority=k["priority"], deadline=_d(k["deadline"], day_shift), status=k["status"],
             created_at=_dt(k.get("createdAt"), shift), updated_at=_dt(k.get("updatedAt"), shift), completed_at=_dt(k.get("completedAt"), shift),
         )
         task.subtasks = [Subtask(id=s["id"], title=s["title"], done=s["done"], position=i) for i, s in enumerate(k.get("subtasks", []))]
@@ -92,7 +120,7 @@ def load(db: Session, data: dict, today: date | None = None) -> dict[str, int]:
         db.add(Activity(id=a["id"], user_id=a.get("userId"), project_id=a.get("projectId"), task_id=a.get("taskId"), type=a["type"], message=a["message"], created_at=_dt(a["createdAt"], shift)))
     for r in data.get("reviews", []):
         review = Review(
-            id=r["id"], project_id=r["projectId"], stage=r["stage"], status=r["status"], meeting_date=_d(r["date"], shift), mode=r.get("mode", "Offline"),
+            id=r["id"], project_id=r["projectId"], stage=r["stage"], status=r["status"], meeting_date=_d(r["date"], day_shift), mode=r.get("mode", "Offline"),
             venue=r.get("venue", ""), panel_ids=r.get("panelIds", []), external_panel=r.get("externalPanel", []), max_marks=r.get("maxMarks", 10),
             comments=r.get("comments", ""), summary=r.get("summary", ""), created_by=r.get("createdBy"),
             created_at=_dt(r.get("createdAt"), shift), updated_at=_dt(r.get("updatedAt"), shift),

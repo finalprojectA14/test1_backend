@@ -111,19 +111,26 @@ Don't seed demo data into a database real students will use. The demo passwords 
 
 1. Sign in at **vercel.com** with GitHub and click **Add New… → Project**.
 2. Import **finalprojectA14/test1_backend**. If it isn't listed, allow Vercel access to the repository in the GitHub prompt.
-3. Leave the settings as they are. `vercel.json` sets the framework (Vite), the build command and the output folder. Don't click Deploy yet; first add the environment variables in step 5.
+3. Leave **Framework**, **Root Directory** and **Build and Output Settings** as they are. `vercel.json` sets the framework (Vite), the build command and the output folder.
+4. Open **Environment Variables** on the same page and add every variable from the table in step 5.
+5. Click **Deploy**. When the build finishes, Vercel shows your address, for example `https://test1-backend.vercel.app`. If it differs from what you entered for `FRONTEND_URL` and `CORS_ORIGINS`, fix those two in step 5.
+
+File uploads don't work until step 4 is done; everything else already does.
 
 ## Step 4 – Create the Blob store
 
-1. In the project, open **Storage → Create → Blob**.
-2. Choose **Private** access. TaskNest stores files with private access; a public store won't work.
-3. Connect it to the project for **Production** (and Preview if you use preview deployments).
+1. In the project, open **Storage → Create Database → Blob → Continue**.
+2. Set access to **Private**. TaskNest stores files with private access; a public store won't work.
+3. Create it. Creating it from the project connects it to the project automatically. Keep at least **Production** selected.
+4. Go to **Deployments**, open the ⋯ menu on the latest deployment and click **Redeploy**, so the function picks up the connection.
 
-Vercel adds `BLOB_READ_WRITE_TOKEN` to the project automatically. You don't copy it anywhere.
+Vercel then adds `BLOB_STORE_ID`, and the function signs in to the store with a short-lived OIDC token that Vercel sends with every request. If you also choose the read-write token option, it adds `BLOB_READ_WRITE_TOKEN`. TaskNest works with either; you don't copy any value yourself.
+
+> OIDC is on by default for new projects (**Settings → Security → Secure backend access with OIDC federation**). If uploads fail with a message about the `x-vercel-oidc-token` header, switch it on, or reconnect the store with the read-write token option.
 
 ## Step 5 – Environment variables
 
-Under **Settings → Environment Variables**, add these for **Production**:
+You add these on the import page in step 3. To change them later, use **Settings → Environment Variables**, then **Redeploy**. Set them for **Production**:
 
 | Name | Value |
 |---|---|
@@ -137,7 +144,7 @@ Under **Settings → Environment Variables**, add these for **Production**:
 
 Optional: the `SMTP_*` settings from `backend/.env.example`, to email password-reset links. Without them, the links only appear in the function logs.
 
-Then go to **Deployments** and deploy (or **Redeploy** if a first deployment already ran).
+Changes take effect only after a new deployment: **Deployments → ⋯ → Redeploy**.
 
 > **Preview deployments.** Every pull request gets a preview URL. If you give Preview the same `DATABASE_URL`, previews read and write your real data. Either leave the database variables unset for Preview, or create a second TiDB database for it.
 
@@ -164,9 +171,9 @@ alembic upgrade head
 |---|---|
 | `/api/...` returns 500 and the function log says `SECRET_KEY must be at least 32 characters` | `SECRET_KEY` is missing or too short. |
 | Log: `Refusing to start in production with the placeholder SECRET_KEY` | Set your own `SECRET_KEY`. |
-| Log: `STORAGE_BACKEND=blob needs BLOB_READ_WRITE_TOKEN` | Connect the Blob store to the project (step 4) and redeploy. |
-| Upload says *File uploads need Vercel Blob storage* | `BLOB_READ_WRITE_TOKEN` isn't set for this environment (Production / Preview). |
-| Upload fails with *The file could not be stored* | Check the Blob store is **Private** and connected, then check the function logs. |
+| Log: `STORAGE_BACKEND=blob needs a connected Blob store` | Connect the Blob store to the project (step 4) and redeploy. |
+| Upload says *File uploads need Vercel Blob storage* | The Blob store isn't connected for this environment (Production / Preview). Connect it and redeploy. |
+| Upload fails with *The file could not be stored* | Check the Blob store is **Private** and connected, and that OIDC is on (step 4). The function log shows the exact error. |
 | Upload fails with `413` or a Vercel *payload too large* page | The file is over 4 MB. |
 | `/api/health` says `"database":"down"` | Wrong `DATABASE_URL` or password, `DATABASE_SSL` not `true`, or TiDB blocks the connection. |
 | A table or column is missing | Run `alembic upgrade head` against TiDB (step 2). |
@@ -178,6 +185,7 @@ Tested in this repository:
 - The full backend test suite (77 tests) passes on MySQL 8 and on **TiDB 8.5** (a local TiDB server in Docker), including running every migration from scratch. Seeding also works on TiDB.
 - TLS: with `DATABASE_SSL=true` the connection is encrypted and the server certificate and host name are verified. An untrusted certificate is refused.
 - The Vercel Blob code path is tested against an in-memory stand-in for the Blob service: upload, download (with permission checks), delete, deleting a whole task or review folder, missing files, and service errors.
+- Vercel's default OIDC connection: with the real `vercel-blob` SDK, a request carrying the `x-vercel-oidc-token` header resolves to OIDC credentials for the store in `BLOB_STORE_ID`.
 - The Vercel build (`npm run build:vercel`) was served with `api/index.py` installed from the root `requirements.txt` only. The 41-step live-API browser test passed through same-origin `/api`. A 4.5 MB upload was refused and a 3 MB upload accepted.
 
 Not tested, because it needs your accounts: a real Vercel deployment, a real TiDB Cloud cluster, and a real Blob store. Step 6 checks all three.
