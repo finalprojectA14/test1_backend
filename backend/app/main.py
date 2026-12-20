@@ -4,6 +4,7 @@ Run locally:  uvicorn app.main:app --reload   (from the backend/ folder)
 Docs:         http://localhost:8000/docs
 """
 import logging
+import ssl
 
 from fastapi import FastAPI
 from fastapi import Request
@@ -16,6 +17,30 @@ from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 from app.db.session import engine
 from app.services.files import VercelHeadersMiddleware
+
+def db_error_code(exc: BaseException) -> str:
+    """A short, secret-free reason for a failed database connection.
+
+    The MySQL error number when there is one (1045 access denied, 1049 unknown database,
+    2003 server unreachable), "ssl" for TLS/certificate problems, else the error type.
+    Never includes the message, which can contain the user name or host.
+    """
+    seen: set[int] = set()
+    current: BaseException | None = exc
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        if isinstance(current, ssl.SSLError):
+            return "ssl"
+        current = getattr(current, "orig", None) or current.__cause__ or current.__context__
+    orig = getattr(exc, "orig", None) or exc
+    args = getattr(orig, "args", ())
+    if args and isinstance(args[0], int):
+        text_ = str(args[1]) if len(args) > 1 else ""
+        if "SSL" in text_ or "CERTIFICATE" in text_.upper():
+            return f"{args[0]}-ssl"
+        return str(args[0])
+    return type(orig).__name__
+
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -64,10 +89,11 @@ def create_app() -> FastAPI:
         try:
             with engine.connect() as conn:
                 conn.execute(text("SELECT 1"))
-            db_ok = True
-        except Exception:
-            db_ok = False
-        return {"status": "ok" if db_ok else "degraded", "database": "up" if db_ok else "down"}
+        except Exception as exc:  # noqa: BLE001 - report any connection failure
+            code = db_error_code(exc)
+            logging.getLogger("tasknest").warning("Database health check failed (%s): %s", code, exc)
+            return {"status": "degraded", "database": "down", "error": code}
+        return {"status": "ok", "database": "up"}
 
     return app
 

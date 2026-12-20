@@ -94,3 +94,38 @@ def test_profile_update_and_phone_privacy(client, as_user):
     users = {u["id"]: u for u in client.get("/api/users", headers=h).json()}
     assert users["u1"]["phone"] == "+91 1"
     assert users["u2"]["phone"] == ""  # other people's phone numbers are hidden
+
+
+def test_health_reports_safe_error_code(client, monkeypatch):
+    """A failed connection shows only a short code, never the message (which can hold the user or host)."""
+    import pymysql
+    from sqlalchemy.exc import OperationalError
+
+    from app import main
+
+    class BrokenEngine:
+        def connect(self):
+            raise OperationalError("SELECT 1", {}, pymysql.err.OperationalError(1045, "Access denied for user 'secret-user'@'10.0.0.1'"))
+
+    monkeypatch.setattr(main, "engine", BrokenEngine())
+    body = client.get("/api/health").json()
+    assert body == {"status": "degraded", "database": "down", "error": "1045"}
+    assert "secret-user" not in str(body)
+
+
+def test_db_error_code_variants():
+    import ssl
+
+    import pymysql
+    from sqlalchemy.exc import OperationalError
+
+    from app.main import db_error_code
+
+    def wrap(orig):
+        return OperationalError("SELECT 1", {}, orig)
+
+    assert db_error_code(wrap(pymysql.err.OperationalError(1049, "Unknown database 'x'"))) == "1049"
+    assert db_error_code(wrap(pymysql.err.OperationalError(2003, "Can't connect to MySQL server on 'h' ([Errno 111])"))) == "2003"
+    assert db_error_code(wrap(pymysql.err.OperationalError(2003, "Can't connect ... [SSL: CERTIFICATE_VERIFY_FAILED]"))) == "2003-ssl"
+    assert db_error_code(ssl.SSLCertVerificationError("bad cert")) == "ssl"
+    assert db_error_code(RuntimeError("boom")) == "RuntimeError"
