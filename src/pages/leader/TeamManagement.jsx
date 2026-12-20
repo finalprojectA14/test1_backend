@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { projectGuideId } from '../../utils/guides';
 import { useData } from '../../hooks/useData';
 import { useScope } from '../../hooks/useScope';
 import { useAsyncAction } from '../../hooks/useAsyncAction';
@@ -63,11 +64,11 @@ export default function TeamManagement() {
               <Card title={team.name} actions={<button type="button" className="btn btn-ghost btn-sm" onClick={() => setTeamModal('edit')}><i className="bi bi-pencil" /> Edit</button>}>
                 <p className="small tn-muted">{team.description || 'No description.'}</p>
                 <dl className="tn-dl">
-                  <dt>Faculty guide</dt><dd><Person user={usersById[team.facultyId]} meta={usersById[team.facultyId]?.designation} /></dd>
+                  <dt>Default guide</dt><dd><Person user={usersById[team.facultyId]} meta={usersById[team.facultyId]?.designation} /></dd>
                   <dt>Members</dt><dd>{team.members.length}</dd>
                   <dt>Created</dt><dd>{formatDate(team.createdAt)}</dd>
                   <dt>Projects</dt>
-                  <dd>{teamProjects.length ? teamProjects.map((p) => <Link key={p.id} to={`/leader/projects/${p.id}`} className="d-block">{p.title}</Link>) : '—'}</dd>
+                  <dd>{teamProjects.length ? teamProjects.map((p) => <div key={p.id} className="mb-1"><Link to={`/leader/projects/${p.id}`}>{p.title}</Link><div className="small-xs tn-muted">Guide: {usersById[projectGuideId(p, team)]?.name || '—'}</div></div>) : '—'}</dd>
                 </dl>
               </Card>
             </div>
@@ -110,7 +111,7 @@ export default function TeamManagement() {
       )}
 
       <TeamFormModal open={teamModal === 'create'} onClose={() => setTeamModal(null)} onSubmit={onCreate} pending={creating} />
-      {team && <TeamFormModal key={team.id} open={teamModal === 'edit'} onClose={() => setTeamModal(null)} initial={team} onSubmit={(v) => updateTeam(team.id, { name: v.name, description: v.description, facultyId: v.facultyId })} pending={updating} />}
+      {team && <TeamFormModal key={team.id} open={teamModal === 'edit'} onClose={() => setTeamModal(null)} initial={team} onSubmit={(v) => updateTeam(team.id, { name: v.name, description: v.description, facultyId: v.facultyId, applyToProjects: v.applyToProjects })} pending={updating} />}
       <ConfirmDialog
         open={Boolean(toRemove)}
         onClose={() => setToRemove(null)}

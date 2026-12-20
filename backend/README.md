@@ -125,7 +125,7 @@ All paths are under `/api`. Every endpoint except login, register, forgot-passwo
 | Auth | `POST /auth/login`, `POST /auth/register`, `GET /auth/me`, `POST /auth/forgot-password`, `POST /auth/reset-password` |
 | Users | `GET /users`, `GET /users/:id`, `PUT /users/:id`, `POST /users/:id/password` |
 | Teams | `GET /teams`, `GET /teams/:id`, `POST /teams`, `PUT /teams/:id`, `POST /teams/:id/members`, `PATCH /teams/:id/members/:userId`, `DELETE /teams/:id/members/:userId` |
-| Projects | `GET /projects`, `GET /projects/:id`, `POST /projects`, `PUT /projects/:id` (partial), `DELETE /projects/:id` |
+| Projects | `GET /projects`, `GET /projects/:id`, `POST /projects` (optional `guideId`; default = the team's default guide), `PUT /projects/:id` (partial), `PUT /projects/:id/guide`, `DELETE /projects/:id` |
 | Tasks | `GET /tasks`, `GET /tasks/:id`, `POST /tasks`, `PUT /tasks/:id` (partial), `DELETE /tasks/:id`, `PATCH /tasks/:id/status` |
 | Subtasks | `POST /tasks/:id/subtasks`, `PATCH /tasks/:id/subtasks/:sid/toggle`, `DELETE /tasks/:id/subtasks/:sid` |
 | Comments | `POST /tasks/:id/comments` |
@@ -145,7 +145,7 @@ Errors always come back as `{ "message": "...", "errors"?: [...] }`, which the f
 ## Rules enforced by the server
 
 **Visibility**
-- Faculty see the teams they guide.
+- Faculty see the projects they guide (each project has its own guide), and the teams they are the default guide of.
 - Leaders see the teams they lead or belong to.
 - Students see the teams they belong to.
 - The project coordinator sees every team.
@@ -159,12 +159,13 @@ Errors always come back as `{ "message": "...", "errors"?: [...] }`, which the f
 |---|---|
 | Create or edit teams and members, projects and tasks; add or remove subtasks | The team leader |
 | Change a task's status, tick subtasks, upload evidence | The assignee or the team leader |
-| Review evidence (feedback is required for "Needs Revision") | The team's faculty guide |
-| Add faculty remarks to a project (faculty can't change anything else) | The team's faculty guide |
+| Review evidence (feedback is required for "Needs Revision") | The project's guide |
+| Add faculty remarks to a project (faculty can't change anything else) | The project's guide |
+| Choose or change a project's guide | The team leader, the coordinator |
 | Comment on a task | Anyone who can see the task, except review panel members |
-| Assign a team's guide and review panel; add faculty and panel accounts | The project coordinator |
-| Add a review and edit its details, comments, requirement changes, files and summary | The team leader, the team's guide, the coordinator |
-| Enter marks, change maximum marks, delete a review | The team's guide, the coordinator |
+| Assign a team's default guide and review panel; add faculty and panel accounts | The project coordinator |
+| Add a review and edit its details, comments, requirement changes, files and summary | The team leader, the project's guide, the coordinator |
+| Enter marks, change maximum marks, delete a review | The project's guide, the coordinator |
 | Send a panel suggestion | A review panel member of that team |
 | Mark a suggestion as addressed | Its recipient (for team-wide ones, the team leader) |
 | Remove evidence | The uploader, until it's approved; the team leader at any time |
@@ -258,7 +259,7 @@ backend/
 │   ├── services/          access rules, activity/notifications, progress formulas, file storage, serializers
 │   ├── seed/              demo data (exported from the frontend's mockData.js) + loader
 │   └── scripts/           create_user (coordinator / faculty accounts)
-├── alembic/               migrations (0001 initial schema, 0002 microsecond timestamps, 0003 reviews & panels)
+├── alembic/               migrations (0001 initial schema, 0002 microsecond timestamps, 0003 reviews & panels, 0004 per-project guides)
 ├── postman/               collection, environment, fixture file
 ├── tests/                 pytest suite
 ├── requirements.txt       runtime dependencies (pinned)

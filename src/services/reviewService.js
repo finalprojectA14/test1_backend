@@ -7,15 +7,18 @@ import api, { request, ServiceError } from './api';
 import { mockDb } from './mockDb';
 import { fileStore } from './fileStore';
 import { uid } from '../utils/helpers';
+import { projectGuideId } from '../utils/guides';
 
 const teamOf = (projectId) => mockDb.find('teams', mockDb.find('projects', projectId)?.teamId);
 
-/** Tell everyone involved in the project (team, guide, panel, coordinators) except the actor. */
+/** Tell everyone involved in the project (team, project guide, panel, coordinators) except the actor. */
 function notifyAll(projectId, actorId, { title, message, link }) {
   const team = teamOf(projectId);
   if (!team) return;
   const coordinators = mockDb.where('users', (u) => u.role === 'coordinator').map((u) => u.id);
-  const ids = new Set([...team.members.map((m) => m.userId), team.facultyId, ...(team.panelIds || []), ...coordinators]);
+  const guide = projectGuideId(mockDb.find('projects', projectId), team);
+  const ids = new Set([...team.members.map((m) => m.userId), guide, ...(team.panelIds || []), ...coordinators]);
+  ids.delete(null);
   ids.delete(actorId);
   ids.forEach((userId) => mockDb.notify({ userId, title, message, type: 'review', link }));
 }

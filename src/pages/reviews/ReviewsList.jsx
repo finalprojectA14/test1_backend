@@ -11,6 +11,7 @@ import { Segmented } from '../../components/common/Tabs';
 import { ReviewStatusBadge } from '../../components/common/Badges';
 import { ReviewStages } from '../../components/reviews/ReviewStages';
 import { canEditReview } from '../../utils/permissions';
+import { projectGuideId } from '../../utils/guides';
 import { byStage, reviewTotals, openRequirements } from '../../utils/reviews';
 import { REVIEW_STAGES } from '../../utils/constants';
 import { formatDate, daysUntil } from '../../utils/helpers';
@@ -34,7 +35,7 @@ export default function ReviewsList() {
   const [stage, setStage] = useState('');
   const [projectId, setProjectId] = useState('');
 
-  const canAdd = projects.some((p) => canEditReview(user, teamsById[p.teamId]));
+  const canAdd = projects.some((p) => canEditReview(user, teamsById[p.teamId], p));
   const upcoming = reviews.filter((r) => r.status === 'Scheduled' && daysUntil(r.date) >= 0).sort((a, b) => a.date.localeCompare(b.date));
   const list = useMemo(() => reviews
     .filter((r) => (status === 'All' || r.status === status) && (!stage || r.stage === stage) && (!projectId || r.projectId === projectId))
@@ -69,12 +70,12 @@ export default function ReviewsList() {
             {projects.map((p) => {
               const team = teamsById[p.teamId];
               const pr = reviews.filter((r) => r.projectId === p.id).sort(byStage);
-              const editable = canEditReview(user, team);
+              const editable = canEditReview(user, team, p);
               return (
                 <div className="col-12" key={p.id}>
                   <Card
                     title={<Link to={`${base}/projects/${p.id}`} className="text-body">{p.title}</Link>}
-                    subtitle={`${team?.name} · Guide: ${usersById[team?.facultyId]?.name || '—'} · ${pr.filter((r) => r.status === 'Completed').length} of ${REVIEW_STAGES.length} reviews done`}
+                    subtitle={`${team?.name} · Guide: ${usersById[projectGuideId(p, team)]?.name || '—'} · ${pr.filter((r) => r.status === 'Completed').length} of ${REVIEW_STAGES.length} reviews done`}
                   >
                     <ReviewStages reviews={pr} base={base} onAdd={editable ? (s) => navigate(`${base}/reviews/new?project=${p.id}&stage=${encodeURIComponent(s)}`) : undefined} />
                   </Card>

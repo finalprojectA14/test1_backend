@@ -9,7 +9,7 @@ from sqlalchemy import or_, select
 from app.api.deps import DB, CurrentUser, PanelUser
 from app.core.errors import AppError
 from app.db.base import utcnow
-from app.models import Suggestion, Team
+from app.models import Project, Suggestion, Team
 from app.schemas.common import OkResponse
 from app.schemas.review import SuggestionCreate, SuggestionOut
 from app.services import access
@@ -21,7 +21,8 @@ router = APIRouter(prefix="/suggestions", tags=["suggestions"])
 def _get(db, suggestion_id: str, user) -> tuple[Suggestion, Team | None]:
     s = db.get(Suggestion, suggestion_id)
     team = db.get(Team, s.team_id) if s else None
-    if not s or not access.can_see_suggestion(user, s, team):
+    project = db.get(Project, s.project_id) if s else None
+    if not s or not access.can_see_suggestion(user, s, team, project):
         raise AppError("Suggestion not found.", 404)
     return s, team
 
@@ -34,7 +35,8 @@ def list_suggestions(db: DB, user: CurrentUser):
         cond = or_(cond, Suggestion.team_id.in_(team_ids))
     rows = db.scalars(select(Suggestion).where(cond).order_by(Suggestion.created_at.desc())).all()
     teams = {t.id: t for t in db.scalars(select(Team).where(Team.id.in_({s.team_id for s in rows})))} if rows else {}
-    return [s for s in rows if access.can_see_suggestion(user, s, teams.get(s.team_id))]
+    projects = {p.id: p for p in db.scalars(select(Project).where(Project.id.in_({s.project_id for s in rows})))} if rows else {}
+    return [s for s in rows if access.can_see_suggestion(user, s, teams.get(s.team_id), projects.get(s.project_id))]
 
 
 @router.post("", response_model=SuggestionOut, status_code=201)

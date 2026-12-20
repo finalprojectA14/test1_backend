@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { useData } from '../../hooks/useData';
 import { useScope } from '../../hooks/useScope';
+import { projectGuideId } from '../../utils/guides';
 import { useRoleBase } from '../../hooks/useRoleBase';
 import { useAsyncAction } from '../../hooks/useAsyncAction';
 import { effectiveStatus, unmetDependencies } from '../../utils/progress';
@@ -48,7 +49,7 @@ export default function TaskDetails() {
   const team = teamsById[project?.teamId];
   const isAssignee = task.assigneeId === user.id;
   const isLeader = team?.leaderId === user.id;
-  const isFaculty = team?.facultyId === user.id;
+  const isFaculty = projectGuideId(project, team) === user.id; // the project's guide reviews evidence
   const canWork = isAssignee || isLeader;
   const status = effectiveStatus(task, allTasks);
   const unmet = unmetDependencies(task, allTasks);

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { projectGuideId } from '../../utils/guides';
 import { useData } from '../../hooks/useData';
 import { useScope } from '../../hooks/useScope';
 import { useAsyncAction } from '../../hooks/useAsyncAction';
@@ -74,7 +75,7 @@ export default function FinalSummary() {
             <dl className="tn-dl" style={{ maxWidth: 560 }}>
               <dt>Team</dt><dd>{team.name} ({team.members.length} members)</dd>
               <dt>Team leader</dt><dd>{usersById[team.leaderId]?.name}</dd>
-              <dt>Guide</dt><dd>{usersById[team.facultyId]?.name}</dd>
+              <dt>Guide</dt><dd>{usersById[projectGuideId(project, team)]?.name}</dd>
               <dt>Duration</dt><dd>{formatDate(project.startDate)} – {formatDate(project.endDate)}</dd>
               {project.completedAt && <><dt>Completed on</dt><dd>{formatDate(project.completedAt)}</dd></>}
             </dl>

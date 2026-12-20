@@ -7,17 +7,21 @@ import { Person } from '../../components/common/Avatar';
 import { Modal } from '../../components/common/Modal';
 import { Field } from '../../components/common/Field';
 import { Segmented } from '../../components/common/Tabs';
+import { projectGuideId } from '../../utils/guides';
 import { isEmail } from '../../utils/validation';
 import { isApiEnabled } from '../../services/api';
 
 /** Coordinator: faculty guides and review panel members (/coordinator/people). */
 export default function People() {
-  const { users, teams } = useData();
+  const { users, teams, projects, teamsById } = useData();
   const [role, setRole] = useState('panel');
   const [adding, setAdding] = useState(false);
   const close = useCallback(() => setAdding(false), []);
   const list = users.filter((u) => u.role === role);
-  const teamsOf = (u) => teams.filter((t) => (role === 'faculty' ? t.facultyId === u.id : (t.panelIds || []).includes(u.id)));
+  // Guides: the projects they guide. Panel members: the teams whose panel they sit on.
+  const assignedTo = (u) => (role === 'faculty'
+    ? projects.filter((p) => projectGuideId(p, teamsById[p.teamId]) === u.id).map((p) => p.title)
+    : teams.filter((t) => (t.panelIds || []).includes(u.id)).map((t) => t.name));
 
   return (
     <>
@@ -31,16 +35,16 @@ export default function People() {
       <Card flush>
         <div className="table-responsive">
           <table className="table tn-table tn-table-stack mb-0">
-            <thead><tr><th>Name</th><th>Email</th><th>Department</th><th>{role === 'faculty' ? 'Guides' : 'On panel for'}</th></tr></thead>
+            <thead><tr><th>Name</th><th>Email</th><th>Department</th><th>{role === 'faculty' ? 'Guides projects' : 'On panel for'}</th></tr></thead>
             <tbody>
               {list.map((u) => {
-                const ts = teamsOf(u);
+                const ts = assignedTo(u);
                 return (
                   <tr key={u.id}>
                     <td data-label="Name"><Person user={u} meta={u.designation} /></td>
                     <td data-label="Email" className="small">{u.email}</td>
                     <td data-label="Department" className="small">{u.department || '—'}</td>
-                    <td data-label={role === 'faculty' ? 'Guides' : 'On panel for'} className="small">{ts.length ? ts.map((t) => t.name).join(', ') : <span className="tn-faint">No teams</span>}</td>
+                    <td data-label={role === 'faculty' ? 'Guides projects' : 'On panel for'} className="small">{ts.length ? ts.join(', ') : <span className="tn-faint">{role === 'faculty' ? 'No projects' : 'No teams'}</span>}</td>
                   </tr>
                 );
               })}

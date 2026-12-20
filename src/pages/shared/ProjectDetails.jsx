@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { useData } from '../../hooks/useData';
@@ -26,7 +26,9 @@ import { KanbanBoard } from '../../components/tasks/KanbanBoard';
 import { ContributionTable } from '../../components/progress/ContributionTable';
 import { STATUS_META, REVIEW_STAGES } from '../../utils/constants';
 import { ReviewStages } from '../../components/reviews/ReviewStages';
-import { canEditReview } from '../../utils/permissions';
+import { canChangeGuide, canEditReview } from '../../utils/permissions';
+import { projectGuideId } from '../../utils/guides';
+import { ChangeGuideModal } from '../../components/projects/ChangeGuideModal';
 import { byStage } from '../../utils/reviews';
 
 export default function ProjectDetails() {
@@ -40,6 +42,8 @@ export default function ProjectDetails() {
   const [toDelete, setToDelete] = useState(null);
   const [confirmProject, setConfirmProject] = useState(false);
   const [confirmComplete, setConfirmComplete] = useState(false);
+  const [guideModal, setGuideModal] = useState(false);
+  const closeGuideModal = useCallback(() => setGuideModal(false), []);
   const [deleteTask, deletingTask] = useAsyncAction(actions.deleteTask, 'Task deleted');
   const [deleteProject, deletingProject] = useAsyncAction(actions.deleteProject, 'Project deleted');
   const [updateProject] = useAsyncAction(actions.updateProject, 'Project marked as completed');
@@ -65,7 +69,10 @@ export default function ProjectDetails() {
   const left = daysUntil(project.endDate);
 
   const projectReviews = reviews.filter((r) => r.projectId === projectId).sort(byStage);
-  const canAddReview = canEditReview(user, team);
+  const canAddReview = canEditReview(user, team, project);
+  const guideId = projectGuideId(project, team);
+  const guide = usersById[guideId];
+  const mayChangeGuide = canChangeGuide(user, team);
 
   const onDeleteProject = async () => {
     const ok = await deleteProject(project.id);
@@ -85,11 +92,12 @@ export default function ProjectDetails() {
     <>
       <PageHeader
         title={project.title}
-        description={`${team?.name} · Guide: ${usersById[team?.facultyId]?.name || '—'}`}
+        description={`${team?.name} · Guide: ${guide?.name || 'not chosen yet'}`}
         crumbs={[{ label: { faculty: 'Project Monitoring', coordinator: 'All Projects', panel: 'Assigned Projects' }[user.role] || 'Projects', to: `${base}/projects` }, { label: project.title }]}
         actions={(
           <>
             {user.role === 'panel' && <Link to={`${base}/suggestions?project=${project.id}`} className="btn btn-primary"><i className="bi bi-chat-square-quote" /> Send suggestion</Link>}
+            {mayChangeGuide && user.role === 'coordinator' && <button type="button" className="btn btn-outline-primary" onClick={() => setGuideModal(true)}><i className="bi bi-person-badge" /> Change guide</button>}
             {user.role === 'faculty' && <Link to={`${base}/final-summary/${project.id}`} className="btn btn-outline-primary"><i className="bi bi-file-earmark-text" /> Final summary</Link>}
             {isLeader && (
               <>
@@ -149,6 +157,10 @@ export default function ProjectDetails() {
             </Card>
           </div>
           <div className="col-lg-5">
+            <Card title="Project guide" className="mb-4" actions={mayChangeGuide && <button type="button" className="btn btn-light btn-sm" onClick={() => setGuideModal(true)}><i className="bi bi-pencil" /> Change</button>}>
+              {guide ? <Person user={guide} meta={[guide.designation, guide.department].filter(Boolean).join(' · ')} /> : <p className="small tn-muted mb-0">No guide chosen yet.</p>}
+              {team?.facultyId && team.facultyId !== guideId && <div className="small-xs tn-faint mt-2">Team default guide: {usersById[team.facultyId]?.name}</div>}
+            </Card>
             <Card title="Objectives" className="mb-4">
               {project.objectives?.length ? (
                 <ul className="mb-0 ps-3">{project.objectives.map((o) => <li key={o} className="mb-1">{o}</li>)}</ul>
@@ -226,6 +238,7 @@ export default function ProjectDetails() {
         confirmLabel="Mark completed"
         tone="primary"
       />
+      {guideModal && <ChangeGuideModal project={project} team={team} onClose={closeGuideModal} />}
     </>
   );
 }

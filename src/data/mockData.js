@@ -99,6 +99,7 @@ const projects = [
     description:
       'A mobile-first web app that helps students and visitors find classrooms, labs, offices and events on campus with indoor routes, live notices and accessibility-friendly paths.',
     teamId: 't1',
+    guideId: 'u13',
     category: 'Mobile Application',
     status: 'Active',
     startDate: daysFromNow(-60),
@@ -119,6 +120,7 @@ const projects = [
     description:
       'An NLP-powered tool that parses resumes, extracts skills and ranks candidates against a job description, with a recruiter dashboard and a bias evaluation report.',
     teamId: 't2',
+    guideId: 'u13',
     category: 'Machine Learning / AI',
     status: 'Active',
     startDate: daysFromNow(-50),
@@ -134,6 +136,7 @@ const projects = [
     description:
       'Soil-moisture sensors and a microcontroller that water campus gardens automatically, with a web dashboard for moisture history and water usage. Completed in the previous semester.',
     teamId: 't1',
+    guideId: 'u13',
     category: 'Internet of Things',
     status: 'Completed',
     startDate: daysFromNow(-200),
@@ -150,6 +153,7 @@ const projects = [
     description:
       'A portal for the department library covering catalogue search, issue and return, fines and e-book access for students and staff.',
     teamId: 't3',
+    guideId: 'u14',
     category: 'Web Application',
     status: 'Active',
     startDate: daysFromNow(-80),
@@ -411,7 +415,7 @@ const staffNotifications = [
   { userId: 'u3', title: 'Panel suggestion', message: 'Prof. Meenakshi Iyer sent you a suggestion.', type: 'suggestion', link: 'suggestions', createdAt: dateTimeFromNow(-1) },
 ].map((nt, i) => ({ id: `n-v2-${i + 1}`, read: false, ...nt }));
 
-export const SEED_VERSION = 2;
+export const SEED_VERSION = 3; // 3: projects have their own guide (guideId)
 
 /** Version-2 additions, used to upgrade a demo database saved by an older version without losing user changes. */
 export function buildV2Additions() {

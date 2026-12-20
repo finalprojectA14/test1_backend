@@ -6,7 +6,8 @@ import { useData } from '../../hooks/useData';
 import { Field } from '../common/Field';
 
 export function ProjectForm({ initial, teams, onSubmit, onCancel, submitLabel = 'Create project', pending }) {
-  const { usersById } = useData();
+  const { users, usersById } = useData();
+  const guides = users.filter((u) => u.role === 'faculty');
   const [v, setV] = useState(() => ({
     title: '',
     description: '',
@@ -18,10 +19,14 @@ export function ProjectForm({ initial, teams, onSubmit, onCancel, submitLabel = 
     techStackText: (initial?.techStack || []).join(', '),
     objectivesText: (initial?.objectives || []).join('\n'),
     ...initial,
+    guideId: initial?.guideId || teams.find((t) => t.id === (initial?.teamId || teams[0]?.id))?.facultyId || '',
   }));
   const [errors, setErrors] = useState({});
   const set = (k, val) => setV((s) => ({ ...s, [k]: val }));
   const team = teams.find((t) => t.id === v.teamId);
+  // Picking another team pre-selects that team's default guide, unless a guide was already chosen by hand.
+  const [guideTouched, setGuideTouched] = useState(Boolean(initial?.guideId));
+  const chooseTeam = (teamId) => setV((s) => ({ ...s, teamId, guideId: guideTouched ? s.guideId : (teams.find((t) => t.id === teamId)?.facultyId || '') }));
 
   const submit = (e) => {
     e.preventDefault();
@@ -72,23 +77,31 @@ export function ProjectForm({ initial, teams, onSubmit, onCancel, submitLabel = 
       </div>
 
       <div className="tn-form-section">
-        <h3>Team & timeline</h3>
-        <p className="small tn-muted">The team doing the work and the submission window.</p>
+        <h3>Team, guide & timeline</h3>
+        <p className="small tn-muted">The team doing the work, the faculty member guiding it and the submission window.</p>
         <div className="row g-3">
           <div className="col-md-6">
-            <Field label="Team" htmlFor="pf-teamId" error={errors.teamId} hint={team ? `Guide: ${usersById[team.facultyId]?.name || '—'} · ${team.members.length} members` : ''} className="">
-              <select id="pf-teamId" className={`form-select ${errors.teamId ? 'is-invalid' : ''}`} value={v.teamId} onChange={(e) => set('teamId', e.target.value)}>
+            <Field label="Team" htmlFor="pf-teamId" error={errors.teamId} hint={team ? `${team.members.length} members · Default guide: ${usersById[team.facultyId]?.name || '—'}` : ''} className="">
+              <select id="pf-teamId" className={`form-select ${errors.teamId ? 'is-invalid' : ''}`} value={v.teamId} onChange={(e) => chooseTeam(e.target.value)}>
                 <option value="">Choose a team</option>
                 {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
               </select>
             </Field>
           </div>
-          <div className="col-6 col-md-3">
+          <div className="col-md-6">
+            <Field label="Project guide" htmlFor="pf-guideId" error={errors.guideId} hint="The faculty member who guides and grades this project." className="">
+              <select id="pf-guideId" className={`form-select ${errors.guideId ? 'is-invalid' : ''}`} value={v.guideId} onChange={(e) => { setGuideTouched(true); set('guideId', e.target.value); }}>
+                <option value="">Choose a guide</option>
+                {guides.map((u) => <option key={u.id} value={u.id}>{u.name}{u.designation ? ` · ${u.designation}` : ''}{team && u.id === team.facultyId ? ' (team default)' : ''}</option>)}
+              </select>
+            </Field>
+          </div>
+          <div className="col-6">
             <Field label="Start date" htmlFor="pf-startDate" error={errors.startDate} className="">
               <input id="pf-startDate" type="date" className={`form-control ${errors.startDate ? 'is-invalid' : ''}`} value={v.startDate} onChange={(e) => set('startDate', e.target.value)} />
             </Field>
           </div>
-          <div className="col-6 col-md-3">
+          <div className="col-6">
             <Field label="Submission date" htmlFor="pf-endDate" error={errors.endDate} className="">
               <input id="pf-endDate" type="date" className={`form-control ${errors.endDate ? 'is-invalid' : ''}`} value={v.endDate} onChange={(e) => set('endDate', e.target.value)} />
             </Field>

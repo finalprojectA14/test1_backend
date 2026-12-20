@@ -1,7 +1,7 @@
 """Role-based visibility and permission rules (the server-side source of truth).
 
 Visibility
-  faculty – teams they guide, and those teams' projects/tasks
+  faculty – the projects they guide (and their tasks), plus teams they are the default guide of
   leader  – teams they lead or belong to
   student – teams they belong to
   coordinator – every team
@@ -23,12 +23,15 @@ def visible_team_ids(db: Session, user: User) -> set[str]:
     if user.role == "panel":
         return set(db.scalars(select(TeamPanelMember.team_id).where(TeamPanelMember.user_id == user.id)))
     if user.role == "faculty":
-        return set(db.scalars(select(Team.id).where(Team.faculty_id == user.id)))
+        guided = select(Project.team_id).where(Project.guide_id == user.id)
+        return set(db.scalars(select(Team.id).where(or_(Team.faculty_id == user.id, Team.id.in_(guided)))))
     member_of = select(TeamMember.team_id).where(TeamMember.user_id == user.id)
     return set(db.scalars(select(Team.id).where(or_(Team.leader_id == user.id, Team.id.in_(member_of)))))
 
 
 def visible_project_ids(db: Session, user: User, team_ids: set[str] | None = None) -> set[str]:
+    if user.role == "faculty":  # a guide sees only the projects they guide
+        return set(db.scalars(select(Project.id).where(Project.guide_id == user.id)))
     team_ids = visible_team_ids(db, user) if team_ids is None else team_ids
     if not team_ids:
         return set()
@@ -80,8 +83,14 @@ def ensure_view_team(db: Session, user: User, team: Team) -> None:
         raise AppError("Team not found.", 404)  # don't reveal existence
 
 
+def can_view_project(db: Session, user: User, project: Project) -> bool:
+    if user.role == "faculty":
+        return project.guide_id == user.id
+    return project.team_id in visible_team_ids(db, user)
+
+
 def ensure_view_project(db: Session, user: User, project: Project) -> None:
-    if project.team_id not in visible_team_ids(db, user):
+    if not can_view_project(db, user, project):
         raise AppError("Project not found.", 404)
 
 
@@ -89,7 +98,7 @@ def can_view_task(db: Session, user: User, task: Task) -> bool:
     if task.assignee_id == user.id:
         return True
     project = db.get(Project, task.project_id)
-    return bool(project) and project.team_id in visible_team_ids(db, user)
+    return bool(project) and can_view_project(db, user, project)
 
 
 def ensure_view_task(db: Session, user: User, task: Task) -> None:
@@ -123,29 +132,42 @@ def is_member(team: Team, user_id: str) -> bool:
 
 # ---------- project reviews & panel suggestions ----------
 
-def is_guide(user: User, team: Team) -> bool:
-    return user.role == "faculty" and team.faculty_id == user.id
+def is_guide(user: User, project: Project) -> bool:
+    """The project's faculty guide."""
+    return user.role == "faculty" and project.guide_id == user.id
 
 
-def can_edit_review(user: User, team: Team) -> bool:
+def can_change_guide(user: User, team: Team) -> bool:
+    """Choose a project's guide: the team leader and the coordinator."""
+    return user.role == "coordinator" or is_team_leader(user, team)
+
+
+def ensure_faculty(db: Session, user_id: str | None) -> User:
+    faculty = db.get(User, user_id) if user_id else None
+    if not faculty or faculty.role != "faculty" or not faculty.is_active:
+        raise AppError("Choose a valid faculty guide.", 422)
+    return faculty
+
+
+def can_edit_review(user: User, team: Team, project: Project) -> bool:
     """Create reviews and edit details, comments, requirement changes, files and summary."""
-    return user.role == "coordinator" or is_guide(user, team) or is_team_leader(user, team)
+    return user.role == "coordinator" or is_guide(user, project) or is_team_leader(user, team)
 
 
-def can_grade_review(user: User, team: Team) -> bool:
+def can_grade_review(user: User, project: Project) -> bool:
     """Enter marks, change maximum marks and delete reviews."""
-    return user.role == "coordinator" or is_guide(user, team)
+    return user.role == "coordinator" or is_guide(user, project)
 
 
-def can_see_suggestion(user: User, s: Suggestion, team: Team | None) -> bool:
-    """Team-wide: the team, its guide, its panel and coordinators. Private: only the author and the recipient."""
+def can_see_suggestion(user: User, s: Suggestion, team: Team | None, project: Project | None) -> bool:
+    """Team-wide: the team, the project's guide, the team's panel and coordinators. Private: only the author and the recipient."""
     if s.author_id == user.id or s.recipient_id == user.id:
         return True
     if s.visibility != "team" or team is None:
         return False
     return (
         user.role == "coordinator"
-        or is_guide(user, team)
+        or (project is not None and is_guide(user, project))
         or user.id in team.panel_ids
         or team.leader_id == user.id
         or is_member(team, user.id)

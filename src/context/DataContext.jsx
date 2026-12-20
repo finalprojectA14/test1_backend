@@ -60,6 +60,7 @@ export function DataProvider({ children }) {
       refresh,
       createProject: run((v) => projectService.create(v, me)),
       updateProject: run((id, v) => projectService.update(id, v, me)),
+      setProjectGuide: run((id, guideId) => projectService.setGuide(id, guideId, me)),
       deleteProject: run((id) => projectService.remove(id, me)),
 
       createTeam: run((v) => teamService.create(v, me)),

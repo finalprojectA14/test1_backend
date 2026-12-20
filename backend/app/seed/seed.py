@@ -88,9 +88,11 @@ def load(db: Session, data: dict, today: date | None = None) -> dict[str, int]:
         team.panel_links = [TeamPanelMember(user_id=uid, position=i) for i, uid in enumerate(t.get("panelIds", []))]
         db.add(team)
     db.flush()
+    team_guides = {t["id"]: t["facultyId"] for t in data["teams"]}
     for p in data["projects"]:
         db.add(Project(
             id=p["id"], title=p["title"], description=p["description"], team_id=p["teamId"], category=p["category"], status=p["status"],
+            guide_id=p.get("guideId") or team_guides[p["teamId"]],
             start_date=_d(p["startDate"], day_shift), end_date=_d(p["endDate"], day_shift), tech_stack=p.get("techStack", []),
             objectives=p.get("objectives", []), faculty_remarks=p.get("facultyRemarks", "") or "", created_by=p.get("createdBy"),
             created_at=_dt(p.get("createdAt"), shift), completed_at=_dt(p.get("completedAt"), shift),

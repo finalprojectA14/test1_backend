@@ -45,13 +45,13 @@ def _build(db, user, project_id: str) -> ProjectReport:
     team = access.team_of_project(db, project)
     tasks = project_tasks(db, project.id)
     stats = task_stats(tasks, task_index(db, tasks))
-    names = {u.id: u.name for u in db.scalars(select(User).where(User.id.in_({m.user_id for m in team.members} | {team.leader_id, team.faculty_id})))}
+    names = {u.id: u.name for u in db.scalars(select(User).where(User.id.in_({m.user_id for m in team.members} | {team.leader_id, project.guide_id})))}
     roles = {m.user_id: m.role for m in team.members}
     evidence = list(db.scalars(select(Evidence).join(Task).where(Task.project_id == project.id)))
     rows = project_contribution_rows(db, project)
     return ProjectReport(
         generated_on=date.today(), project=ProjectOut.model_validate(project), team_name=team.name,
-        leader_name=names.get(team.leader_id, ""), faculty_name=names.get(team.faculty_id, ""), stats=stats,
+        leader_name=names.get(team.leader_id, ""), faculty_name=names.get(project.guide_id, ""), stats=stats,
         evidence_total=len(evidence), evidence_approved=sum(e.review_status == "Approved" for e in evidence),
         evidence_pending=sum(e.review_status == "Pending" for e in evidence),
         members=[ReportMember(**r, name=names.get(r["user_id"], "Unknown"), team_role=roles.get(r["user_id"], "")) for r in rows],

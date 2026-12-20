@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { projectGuideId } from '../../utils/guides';
 import { useData } from '../../hooks/useData';
 import { useScope } from '../../hooks/useScope';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
@@ -64,7 +65,7 @@ export default function CoordinatorDashboard() {
                       <Link to={`/coordinator/projects/${p.id}`} className="tn-list-item">
                         <div className="flex-grow-1 min-w-0">
                           <div className="d-flex justify-content-between gap-2"><span className="fw-semi text-truncate">{p.title}</span><span className={`tn-badge ${h.tone}`}>{h.label}</span></div>
-                          <div className="small-xs tn-muted text-truncate mb-2">{team?.name} · Guide {usersById[team?.facultyId]?.name || '—'} · {done}/{REVIEW_STAGES.length} reviews · tasks {s.progress}% done</div>
+                          <div className="small-xs tn-muted text-truncate mb-2">{team?.name} · Guide {usersById[projectGuideId(p, team)]?.name || '—'} · {done}/{REVIEW_STAGES.length} reviews · tasks {s.progress}% done</div>
                           <ProgressBar value={Math.round((done / REVIEW_STAGES.length) * 100)} size="sm" showValue />
                         </div>
                         <AvatarStack users={(team?.panelIds || []).map((id) => usersById[id])} max={3} />

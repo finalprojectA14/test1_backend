@@ -1,6 +1,6 @@
 # TaskNest – Student Project Collaboration & Progress Management Platform
 
-A complete, responsive **frontend** for TaskNest: student teams create academic projects, manage members, assign tasks with priorities, deadlines, dependencies and subtasks, submit evidence, and track progress and individual contribution. Faculty guides monitor every team, review evidence and produce final contribution summaries. A project coordinator assigns guides and review panels, and every project review meeting (Review 0 to the Final Review) is recorded with marks, comments, panel members, requirement changes, files and a summary. Review panel members can view progress and send suggestions.
+A complete, responsive **frontend** for TaskNest: student teams create academic projects, manage members, assign tasks with priorities, deadlines, dependencies and subtasks, submit evidence, and track progress and individual contribution. Each project has its own faculty guide, who monitors it, reviews evidence and produces the final contribution summary. A project coordinator assigns guides and review panels, and every project review meeting (Review 0 to the Final Review) is recorded with marks, comments, panel members, requirement changes, files and a summary. Review panel members can view progress and send suggestions.
 
 > **Two modes.** By default everything runs in the browser using sample data persisted to `localStorage` (demo mode – this is what the GitHub Pages site shows). Set `VITE_API_BASE_URL` to switch the same UI to the **FastAPI + MySQL backend in [`backend/`](backend/README.md)**, with real accounts, JWT authentication and server-side permissions.
 
@@ -68,7 +68,7 @@ Sample dates are generated relative to today, so there are always upcoming deadl
 
 **Faculty** (`/faculty/...`): Dashboard · Teams List · Team Details · Project Monitoring (projects + pending/overdue tasks) · Project Details · Task Details · Member Progress · Evidence Review · Contribution Summary · Project Completion · Final Contribution Summary (printable, with guide remarks) · Activity History · Notifications · Profile
 
-**Project Coordinator** (`/coordinator/...`): Dashboard (review progress per project, upcoming reviews) · Teams & Panels (assign the faculty guide and review panel of each team) · All Projects · Project Details · Task Details · Project Reviews · Add / Edit Review · Review Details · Panel Suggestions · Guides & Panel (add faculty and panel accounts) · Activity History · Notifications · Profile
+**Project Coordinator** (`/coordinator/...`): Dashboard (review progress per project, upcoming reviews) · Teams & Panels (default guide, project guides and review panel of each team) · All Projects · Project Details · Task Details · Project Reviews · Add / Edit Review · Review Details · Panel Suggestions · Guides & Panel (add faculty and panel accounts) · Activity History · Notifications · Profile
 
 **Review Panel** (`/panel/...`): Dashboard · Assigned Projects · Project Details and Task Details (view only) · Project Reviews (view only) · My Suggestions (send and manage suggestions) · Notifications · Profile
 
@@ -97,12 +97,17 @@ Each role has its own sidebar. Routes are guarded by role, so a student who open
 
   | | View | Add / edit details, comments, changes, files, summary | Enter marks, delete review |
   |---|---|---|---|
-  | Faculty guide (own teams) | ✓ | ✓ | ✓ |
+  | Project guide (own projects) | ✓ | ✓ | ✓ |
   | Project coordinator (all teams) | ✓ | ✓ | ✓ |
   | Team leader (own team) | ✓ | ✓ | – |
   | Team members (students) | ✓ | – | – |
   | Review panel (assigned teams) | ✓ | – | – |
 - **Review files:** with the backend, files are uploaded to the server (same limits as evidence, 10 MB by default). In demo mode they are stored in the browser (IndexedDB) so they can be opened again on the same device. Sample reviews only have file details, not real files.
+- **Project guides:** every project has its own faculty guide, so one team's projects can have different guides.
+  - The **team leader** chooses the guide when creating or editing a project. The team's **default guide** is pre-selected.
+  - The **team leader** and the **coordinator** can change it from the project page (**Change guide**). The new guide, the previous guide and the leader are notified.
+  - A guide sees only the projects they guide, and grades reviews and reviews evidence only for those projects.
+  - Changing a team's default guide (team leader: Team Management → Edit; coordinator: Teams & Panels) can also move the team's active projects to the new guide.
 - **Review panel:** the coordinator assigns panel members to teams. Panel members can:
   - view progress, tasks and reviews of their assigned teams, but change nothing;
   - send **suggestions** in one of three ways:
@@ -201,7 +206,7 @@ Page → DataContext action → service (e.g. taskService.create) → request({ 
 | Service | Endpoints |
 |---|---|
 | authService | `POST /auth/login` → `{ user, token }`, `POST /auth/register`, `POST /auth/forgot-password`, `GET /users`, `PUT /users/:id`, `POST /users/:id/password`, `POST /users/staff` (coordinator adds faculty / panel accounts) |
-| projectService | `GET /projects`, `GET /projects/:id`, `POST /projects`, `PUT /projects/:id`, `DELETE /projects/:id` |
+| projectService | `GET /projects`, `GET /projects/:id`, `POST /projects`, `PUT /projects/:id`, `PUT /projects/:id/guide` (leader / coordinator chooses the guide), `DELETE /projects/:id` |
 | teamService | `GET /teams`, `POST /teams`, `PUT /teams/:id`, `PUT /teams/:id/staff` (guide + panel), `POST /teams/:id/members`, `DELETE /teams/:id/members/:userId`, `PATCH /teams/:id/members/:userId` |
 | taskService | `GET /tasks`, `GET /tasks/:id`, `POST /tasks`, `PUT /tasks/:id`, `DELETE /tasks/:id`, `PATCH /tasks/:id/status`, `POST /tasks/:id/subtasks`, `PATCH /tasks/:id/subtasks/:sid/toggle`, `DELETE /tasks/:id/subtasks/:sid`, `POST /tasks/:id/comments`, `POST /tasks/:id/evidence` (multipart), `PATCH /tasks/:id/evidence/:eid/review`, `DELETE /tasks/:id/evidence/:eid` |
 | reviewService | `GET /reviews`, `POST /reviews`, `PUT /reviews/:id`, `DELETE /reviews/:id`, `POST /reviews/:id/requirements/:rcId/toggle`, `POST /reviews/:id/attachments` (multipart), `GET /reviews/:id/attachments/:aid` (file), `DELETE /reviews/:id/attachments/:aid` |

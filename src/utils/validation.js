@@ -30,6 +30,7 @@ export function validateProject(v) {
   if (!v.title?.trim() || v.title.trim().length < 4) e.title = 'Give the project a title of at least 4 characters.';
   if (!v.description?.trim() || v.description.trim().length < 20) e.description = 'Describe the project in at least 20 characters.';
   if (!v.teamId) e.teamId = 'Choose the team working on this project.';
+  if (!v.guideId) e.guideId = 'Choose the faculty guide for this project.';
   if (!v.startDate) e.startDate = 'Choose a start date.';
   if (!v.endDate) e.endDate = 'Choose a submission date.';
   else if (v.startDate && v.endDate < v.startDate) e.endDate = 'The submission date must be after the start date.';

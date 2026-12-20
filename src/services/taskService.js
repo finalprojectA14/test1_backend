@@ -1,5 +1,6 @@
 import api, { request, ServiceError, downloadFile } from './api';
 import { mockDb } from './mockDb';
+import { projectGuideId } from '../utils/guides';
 import { uid } from '../utils/helpers';
 import { unmetDependencies } from '../utils/progress';
 
@@ -179,7 +180,7 @@ export const taskService = {
         mockDb.logActivity({ userId: actorId, projectId: t.projectId, taskId, type: 'evidence', message: `uploaded evidence “${item.name}”` });
         const project = mockDb.find('projects', t.projectId);
         const team = mockDb.find('teams', project?.teamId);
-        [team?.leaderId, team?.facultyId].filter((x) => x && x !== actorId).forEach((to) =>
+        [team?.leaderId, projectGuideId(project, team)].filter((x) => x && x !== actorId).forEach((to) =>
           mockDb.notify({ userId: to, title: 'Evidence uploaded', message: `${nameOf(actorId)} uploaded “${item.name}” for “${t.title}”.`, type: 'evidence', link: `tasks/${taskId}` }),
         );
         return t;

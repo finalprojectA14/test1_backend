@@ -280,7 +280,8 @@ async def upload_evidence(
     ev = Evidence(task_id=task.id, uploaded_by=user.id, name=name, stored_path=rel, size=size, content_type=content_type, note=note.strip(), link=link)
     task.evidence.append(ev)
     log_activity(db, user_id=user.id, project_id=task.project_id, task_id=task.id, type="evidence", message=f"uploaded evidence “{name}”")
-    for to in {team.leader_id, team.faculty_id} - {user.id, None}:
+    guide_id = access.get_project_or_404(db, task.project_id).guide_id
+    for to in {team.leader_id, guide_id} - {user.id, None}:
         notify(db, user_id=to, title="Evidence uploaded", message=f"{user.name} uploaded “{name}” for “{task.title}”.", type="evidence", link=f"tasks/{task.id}")
     try:
         db.commit()
@@ -302,9 +303,8 @@ def download_evidence(task_id: str, evidence_id: str, db: DB, user: CurrentUser)
 @router.patch("/{task_id}/evidence/{evidence_id}/review", response_model=TaskOut)
 def review_evidence(task_id: str, evidence_id: str, body: EvidenceReview, db: DB, user: CurrentUser):
     task = _viewable_task(db, user, task_id)
-    team = access.task_team(db, task)
-    if user.role != "faculty" or team.faculty_id != user.id:
-        raise AppError("Only the team's faculty guide can review evidence.", 403)
+    if not access.is_guide(user, access.get_project_or_404(db, task.project_id)):
+        raise AppError("Only the project's faculty guide can review evidence.", 403)
     ev = _get_child(task.evidence, evidence_id, "Evidence")
     comment = body.comment.strip()
     if body.status == "Needs Revision" and not comment:

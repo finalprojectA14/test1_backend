@@ -4,6 +4,13 @@ import { uid } from '../utils/helpers';
 
 const activeProjectId = (teamId) => mockDb.where('projects', (p) => p.teamId === teamId && p.status !== 'Completed')[0]?.id;
 
+/** Make `facultyId` the guide of every project of the team that isn't completed. Returns the projects changed. */
+function applyGuideToActiveProjects(teamId, facultyId) {
+  const changed = mockDb.where('projects', (p) => p.teamId === teamId && p.status !== 'Completed' && p.guideId !== facultyId);
+  changed.forEach((p) => mockDb.update('projects', p.id, { guideId: facultyId }));
+  return changed;
+}
+
 export const teamService = {
   list() {
     return request({ api: () => api.get('/teams'), mock: () => mockDb.all('teams') });
@@ -30,28 +37,40 @@ export const teamService = {
     });
   },
 
+  /** values.applyToProjects: also make a new default guide the guide of the team's active projects. */
   update(id, values, actorId) {
     return request({
       api: () => api.put(`/teams/${id}`, values),
       mock: () => {
-        const team = mockDb.update('teams', id, values);
+        const { applyToProjects, ...fields } = values;
+        const before = mockDb.find('teams', id);
+        const team = mockDb.update('teams', id, fields);
         mockDb.logActivity({ userId: actorId, projectId: activeProjectId(id), type: 'team', message: `updated team “${team.name}”` });
+        if (fields.facultyId && fields.facultyId !== before.facultyId) {
+          const moved = applyToProjects ? applyGuideToActiveProjects(id, fields.facultyId) : [];
+          if (fields.facultyId !== actorId) {
+            mockDb.notify({ userId: fields.facultyId, title: 'New team assigned', message: moved.length ? `You are now the guide for ${team.name} (${moved.map((p) => `“${p.title}”`).join(', ')}).` : `You are now the default guide for ${team.name}.`, type: 'info', link: `teams/${team.id}` });
+          }
+        }
         return team;
       },
     });
   },
 
-  /** Coordinator: assign the faculty guide and review panel of a team. */
-  assignStaff(teamId, { facultyId, panelIds }, actorId) {
+  /** Coordinator: assign the default guide and review panel of a team (optionally moving its active projects too). */
+  assignStaff(teamId, { facultyId, panelIds, applyToProjects = false }, actorId) {
     return request({
-      api: () => api.put(`/teams/${teamId}/staff`, { facultyId, panelIds }),
+      api: () => api.put(`/teams/${teamId}/staff`, { facultyId, panelIds, applyToProjects }),
       mock: () => {
         const before = mockDb.find('teams', teamId);
         const added = panelIds.filter((id) => !(before.panelIds || []).includes(id));
         const guideChanged = before.facultyId !== facultyId;
         const team = mockDb.update('teams', teamId, { facultyId, panelIds: [...panelIds] });
         mockDb.logActivity({ userId: actorId, projectId: activeProjectId(teamId), type: 'team', message: `updated the guide and review panel of ${team.name}` });
-        if (guideChanged) mockDb.notify({ userId: facultyId, title: 'New team assigned', message: `You are now the guide for ${team.name}.`, type: 'info', link: `teams/${team.id}` });
+        const moved = applyToProjects ? applyGuideToActiveProjects(teamId, facultyId) : [];
+        if (guideChanged || moved.length) {
+          mockDb.notify({ userId: facultyId, title: 'New team assigned', message: moved.length ? `You are now the guide for ${team.name} (${moved.map((p) => `“${p.title}”`).join(', ')}).` : `You are now the default guide for ${team.name}.`, type: 'info', link: `teams/${team.id}` });
+        }
         added.forEach((userId) => mockDb.notify({ userId, title: 'Added to a review panel', message: `You are on the review panel for ${team.name}.`, type: 'info', link: 'projects' }));
         return team;
       },

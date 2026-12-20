@@ -10,6 +10,7 @@ class ProjectOut(CamelModel):
     title: str
     description: str
     team_id: str
+    guide_id: str
     category: str
     status: ProjectStatus
     start_date: date
@@ -26,6 +27,7 @@ class ProjectCreate(CamelModel):
     title: str = Field(min_length=4, max_length=120)
     description: str = Field(min_length=20, max_length=2000)
     team_id: str
+    guide_id: str | None = None  # empty = the team's default guide
     category: str = Field(min_length=2, max_length=60)
     status: ProjectStatus = "Active"
     start_date: date
@@ -46,9 +48,16 @@ class ProjectUpdate(CamelModel):
     title: str | None = Field(default=None, min_length=4, max_length=120)
     description: str | None = Field(default=None, min_length=20, max_length=2000)
     category: str | None = Field(default=None, min_length=2, max_length=60)
+    guide_id: str | None = None
     status: ProjectStatus | None = None
     start_date: date | None = None
     end_date: date | None = None
     tech_stack: list[str] | None = Field(default=None, max_length=30)
     objectives: list[str] | None = Field(default=None, max_length=30)
     faculty_remarks: str | None = Field(default=None, max_length=1500)
+
+
+class ProjectGuideUpdate(CamelModel):
+    """Team leader or coordinator: the project's faculty guide."""
+
+    guide_id: str

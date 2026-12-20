@@ -19,6 +19,7 @@ import { fileIcon } from '../../components/tasks/EvidenceSection';
 import { reviewService } from '../../services/reviewService';
 import { isApiEnabled } from '../../services/api';
 import { canEditReview, canGradeReview } from '../../utils/permissions';
+import { projectGuideId } from '../../utils/guides';
 import { reviewTotals, openRequirements } from '../../utils/reviews';
 import { formatBytes, formatDate, formatDateTime, pct } from '../../utils/helpers';
 import { MAX_REVIEW_FILE_MB, REVIEW_ATTACHMENT_KINDS } from '../../utils/constants';
@@ -46,8 +47,8 @@ export default function ReviewDetails() {
 
   const project = projectsById[review.projectId];
   const team = teamsById[project?.teamId];
-  const canEdit = canEditReview(user, team);
-  const canGrade = canGradeReview(user, team);
+  const canEdit = canEditReview(user, team, project);
+  const canGrade = canGradeReview(user, team, project);
   const totals = reviewTotals(review);
   const projectReviews = reviews.filter((r) => r.projectId === review.projectId);
   const marksOf = (id) => review.marks.find((m) => m.userId === id)?.score;
@@ -167,7 +168,7 @@ export default function ReviewDetails() {
               <dt>Mode</dt><dd>{review.mode}{review.venue ? ` · ${review.venue}` : ''}</dd>
               <dt>Project</dt><dd><Link to={`${base}/projects/${project?.id}`}>{project?.title}</Link></dd>
               <dt>Team</dt><dd>{team?.name}</dd>
-              <dt>Guide</dt><dd>{usersById[team?.facultyId]?.name || '—'}</dd>
+              <dt>Guide</dt><dd>{usersById[projectGuideId(project, team)]?.name || '—'}</dd>
               <dt>Recorded by</dt><dd>{usersById[review.createdBy]?.name || '—'}</dd>
               <dt>Last updated</dt><dd>{formatDateTime(review.updatedAt)}</dd>
             </dl>

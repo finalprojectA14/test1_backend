@@ -80,6 +80,8 @@ class Project(Base):
     title: Mapped[str] = mapped_column(String(120))
     description: Mapped[str] = mapped_column(Text)
     team_id: Mapped[str] = mapped_column(ForeignKey("teams.id"), index=True)
+    # The project's faculty guide. A team's faculty_id is only its default guide for new projects.
+    guide_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
     category: Mapped[str] = mapped_column(String(60))
     status: Mapped[str] = mapped_column(String(20), default="Active")
     start_date: Mapped[date] = mapped_column(Date)

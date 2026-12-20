@@ -17,16 +17,23 @@ const ensure = () => {
     db = buildSeed();
     storage.set(STORAGE_KEYS.DB, db);
   } else if (db.version < SEED_VERSION) {
-    // Upgrade a demo database saved by an older build: add the coordinator / panel accounts,
-    // panel assignments, review meetings and suggestions without touching the user's own changes.
-    const add = buildV2Additions();
-    const emails = new Set(db.users.map((u) => u.email.toLowerCase()));
-    db.users.push(...add.users.filter((u) => !emails.has(u.email.toLowerCase())));
-    db.teams.forEach((t) => { if (!Array.isArray(t.panelIds)) t.panelIds = add.panelIds[t.id] || []; });
-    const projectIds = new Set(db.projects.map((p) => p.id));
-    db.reviews = db.reviews || add.reviews.filter((r) => projectIds.has(r.projectId));
-    db.suggestions = db.suggestions || add.suggestions.filter((x) => projectIds.has(x.projectId));
-    db.notifications = [...add.notifications, ...db.notifications];
+    if (db.version < 2) {
+      // Version 2: add the coordinator / panel accounts, panel assignments, review meetings and
+      // suggestions without touching the user's own changes.
+      const add = buildV2Additions();
+      const emails = new Set(db.users.map((u) => u.email.toLowerCase()));
+      db.users.push(...add.users.filter((u) => !emails.has(u.email.toLowerCase())));
+      db.teams.forEach((t) => { if (!Array.isArray(t.panelIds)) t.panelIds = add.panelIds[t.id] || []; });
+      const projectIds = new Set(db.projects.map((p) => p.id));
+      db.reviews = db.reviews || add.reviews.filter((r) => projectIds.has(r.projectId));
+      db.suggestions = db.suggestions || add.suggestions.filter((x) => projectIds.has(x.projectId));
+      db.notifications = [...add.notifications, ...db.notifications];
+    }
+    if (db.version < 3) {
+      // Version 3: every project gets its own guide, starting with its team's guide.
+      const teamGuide = Object.fromEntries(db.teams.map((t) => [t.id, t.facultyId]));
+      db.projects.forEach((p) => { if (!p.guideId) p.guideId = teamGuide[p.teamId] || null; });
+    }
     db.version = SEED_VERSION;
     storage.set(STORAGE_KEYS.DB, db);
   }

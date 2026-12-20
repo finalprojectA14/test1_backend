@@ -49,20 +49,20 @@ def _get_review(db, review_id: str) -> Review:
 def _viewable(db, user: User, review_id: str) -> tuple[Review, Project, Team]:
     review = _get_review(db, review_id)
     project = access.get_project_or_404(db, review.project_id)
-    if project.team_id not in access.visible_team_ids(db, user):
+    if not access.can_view_project(db, user, project):
         raise AppError("Review not found.", 404)
     return review, project, access.team_of_project(db, project)
 
 
 def _editable(db, user: User, review_id: str) -> tuple[Review, Project, Team]:
     review, project, team = _viewable(db, user, review_id)
-    if not access.can_edit_review(user, team):
+    if not access.can_edit_review(user, team, project):
         raise AppError("Only the team leader, the guide and the project coordinator can change reviews.", 403)
     return review, project, team
 
 
-def _apply(db, review: Review, body, team: Team, user: User, creating: bool) -> None:
-    grader = access.can_grade_review(user, team)
+def _apply(db, review: Review, body, team: Team, project: Project, user: User, creating: bool) -> None:
+    grader = access.can_grade_review(user, project)
     if body.marks is not None and not grader:
         raise AppError("Only the faculty guide or the project coordinator can enter marks.", 403)
     if not creating and not grader and body.max_marks != review.max_marks:
@@ -119,10 +119,10 @@ def _ensure_stage_free(db, project_id: str, stage: str, review_id: str | None = 
         raise AppError(f"{stage} already exists for this project.", 409)
 
 
-def _notify_all(db, team: Team, actor_id: str, *, title: str, message: str, link: str) -> None:
-    """Tell the team, its guide, its panel and coordinators (not the actor)."""
+def _notify_all(db, team: Team, project: Project, actor_id: str, *, title: str, message: str, link: str) -> None:
+    """Tell the team, the project's guide, the team's panel and coordinators (not the actor)."""
     coordinators = set(db.scalars(select(User.id).where(User.role == "coordinator", User.is_active.is_(True))))
-    ids = {m.user_id for m in team.members} | {team.faculty_id} | set(team.panel_ids) | coordinators
+    ids = {m.user_id for m in team.members} | {project.guide_id} | set(team.panel_ids) | coordinators
     for uid in ids - {actor_id, None}:
         notify(db, user_id=uid, title=title, message=message, type="review", link=link)
 
@@ -148,16 +148,16 @@ def create_review(body: ReviewCreate, db: DB, user: CurrentUser):
     project = access.get_project_or_404(db, body.project_id)
     access.ensure_view_project(db, user, project)
     team = access.team_of_project(db, project)
-    if not access.can_edit_review(user, team):
+    if not access.can_edit_review(user, team, project):
         raise AppError("Only the team leader, the guide and the project coordinator can add reviews.", 403)
     _ensure_stage_free(db, project.id, body.stage)
     review = Review(project_id=project.id, created_by=user.id, created_at=utcnow())
     db.add(review)
-    _apply(db, review, body, team, user, creating=True)
+    _apply(db, review, body, team, project, user, creating=True)
     db.flush()
     log_activity(db, user_id=user.id, project_id=project.id, type="review", message=f"added {review.stage} meeting details for “{project.title}”")
     _notify_all(
-        db, team, user.id, link=f"reviews/{review.id}",
+        db, team, project, user.id, link=f"reviews/{review.id}",
         title=f"{review.stage} {'recorded' if review.status == 'Completed' else 'scheduled'}",
         message=f"{review.stage} for “{project.title}” on {review.meeting_date.isoformat()}.",
     )
@@ -170,10 +170,10 @@ def update_review(review_id: str, body: ReviewUpdate, db: DB, user: CurrentUser)
     review, project, team = _editable(db, user, review_id)
     _ensure_stage_free(db, project.id, body.stage, review.id)
     was_completed = review.status == "Completed"
-    _apply(db, review, body, team, user, creating=False)
+    _apply(db, review, body, team, project, user, creating=False)
     log_activity(db, user_id=user.id, project_id=project.id, type="review", message=f"updated {review.stage} details for “{project.title}”")
     if not was_completed and review.status == "Completed":
-        _notify_all(db, team, user.id, link=f"reviews/{review.id}", title=f"{review.stage} completed",
+        _notify_all(db, team, project, user.id, link=f"reviews/{review.id}", title=f"{review.stage} completed",
                     message=f"Marks, comments and the summary for {review.stage} of “{project.title}” are available.")
     db.commit()
     return review_out(_get_review(db, review.id))
@@ -182,7 +182,7 @@ def update_review(review_id: str, body: ReviewUpdate, db: DB, user: CurrentUser)
 @router.delete("/{review_id}", response_model=OkResponse)
 def delete_review(review_id: str, db: DB, user: CurrentUser):
     review, project, team = _viewable(db, user, review_id)
-    if not access.can_grade_review(user, team):
+    if not access.can_grade_review(user, project):
         raise AppError("Only the faculty guide or the project coordinator can delete a review.", 403)
     stage = review.stage
     db.delete(review)

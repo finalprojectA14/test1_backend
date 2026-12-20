@@ -13,6 +13,7 @@ import { EmptyState } from '../../components/common/EmptyState';
 import { Person } from '../../components/common/Avatar';
 import { REVIEW_MODES, REVIEW_STAGES, REVIEW_STATUSES } from '../../utils/constants';
 import { canEditReview, canGradeReview } from '../../utils/permissions';
+import { projectGuideId } from '../../utils/guides';
 import { toISODate, uid } from '../../utils/helpers';
 
 const DEFAULT_MAX = { 'Review 0': 10, 'Review 1': 20, 'Review 2': 30, 'Review 3': 30, 'Final Review': 50 };
@@ -56,7 +57,7 @@ export default function ReviewEditor() {
   const editing = reviews.find((r) => r.id === reviewId);
   useDocumentTitle(editing ? `Edit ${editing.stage}` : 'Add review');
 
-  const editableProjects = projects.filter((p) => canEditReview(user, teamsById[p.teamId]));
+  const editableProjects = projects.filter((p) => canEditReview(user, teamsById[p.teamId], p));
   const initialProject = editing?.projectId || params.get('project') || (editableProjects.length === 1 ? editableProjects[0].id : '');
   const [v, setV] = useState(() => (editing ? fromReview(editing) : blank(initialProject, params.get('stage'), teamsById[projects.find((p) => p.id === initialProject)?.teamId])));
   const [errors, setErrors] = useState({});
@@ -65,11 +66,11 @@ export default function ReviewEditor() {
 
   const project = projects.find((p) => p.id === v.projectId);
   const team = teamsById[project?.teamId];
-  const canGrade = canGradeReview(user, team);
+  const canGrade = canGradeReview(user, team, project);
   const usedStages = useMemo(() => new Set(allReviews.filter((r) => r.projectId === v.projectId && r.id !== editing?.id).map((r) => r.stage)), [allReviews, v.projectId, editing]);
-  const panelPool = users.filter((u) => u.role === 'panel' || (u.role === 'faculty' && u.id !== team?.facultyId));
+  const panelPool = users.filter((u) => u.role === 'panel' || (u.role === 'faculty' && u.id !== projectGuideId(project, team)));
 
-  if ((reviewId && !editing) || (editing && !canEditReview(user, teamsById[projects.find((p) => p.id === editing.projectId)?.teamId]))) {
+  if ((reviewId && !editing) || (editing && !canEditReview(user, teamsById[projects.find((p) => p.id === editing.projectId)?.teamId], projects.find((p) => p.id === editing.projectId)))) {
     return <Card><EmptyState icon="bi-clipboard-x" title="You can’t edit this review" message="Only the team leader, the guide and the project coordinator can change review details." action={<Link to={`${base}/reviews`} className="btn btn-primary btn-sm">Back to reviews</Link>} /></Card>;
   }
   if (!editableProjects.length) {

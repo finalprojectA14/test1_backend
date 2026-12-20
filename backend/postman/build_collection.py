@@ -154,7 +154,20 @@ folders = [
         req("Author deletes suggestion", "DELETE", "/suggestions/{{suggestionId}}", token="panelToken", tests=[status(200)]),
         req("Coordinator deletes review", "DELETE", "/reviews/{{reviewId}}", token="coordinatorToken", tests=[status(200)]),
     ]),
-    ("9. Cleanup", [
+    ("9. Project guides", [
+        login("Login – second guide", "suresh.menon@tasknest.edu", "guide2Token"),
+        req("New project has the team's default guide", "GET", "/projects/{{projectId}}", token="leaderToken",
+            tests=[status(200), "pm.test('guide u13', () => pm.expect(pm.response.json().guideId).to.eql('u13'));"]),
+        req("Coordinator changes the project guide", "PUT", "/projects/{{projectId}}/guide", token="coordinatorToken", body={"guideId": "u14"},
+            tests=[status(200), "pm.test('guide u14', () => pm.expect(pm.response.json().guideId).to.eql('u14'));"]),
+        req("Previous guide loses access (404)", "GET", "/projects/{{projectId}}", token="facultyToken", tests=[status(404)]),
+        req("New guide sees the project", "GET", "/projects/{{projectId}}", token="guide2Token", tests=[status(200)]),
+        req("Student cannot change the guide (403)", "PUT", "/projects/{{projectId}}/guide", token="studentToken", body={"guideId": "u13"}, tests=[status(403)]),
+        req("Guide must be a faculty account (422)", "PUT", "/projects/{{projectId}}/guide", token="leaderToken", body={"guideId": "u1"}, tests=[status(422)]),
+        req("Leader sets the guide back", "PUT", "/projects/{{projectId}}/guide", token="leaderToken", body={"guideId": "u13"},
+            tests=[status(200), "pm.test('guide u13', () => pm.expect(pm.response.json().guideId).to.eql('u13'));"]),
+    ]),
+    ("10. Cleanup", [
         req("Remove evidence (leader)", "DELETE", "/tasks/{{taskId}}/evidence/{{evidenceId}}", token="leaderToken", tests=[status(200)]),
         req("Delete task", "DELETE", "/tasks/{{task2Id}}", token="leaderToken", tests=[status(200)]),
         req("Delete project", "DELETE", "/projects/{{projectId}}", token="leaderToken", tests=[status(200)]),
@@ -167,7 +180,7 @@ collection = {
              "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},
     "event": [{"listen": "prerequest", "script": {"type": "text/javascript", "exec": [
         "const d = new Date(Date.now() + 14 * 864e5); pm.collectionVariables.set('futureDate', d.toISOString().slice(0, 10));"]}}],
-    "variable": [{"key": k, "value": ""} for k in ("leaderToken", "studentToken", "facultyToken", "coordinatorToken", "panelToken", "projectId", "taskId", "task2Id", "subtaskId", "evidenceId", "notificationId", "reviewId", "requirementId", "attachmentId", "suggestionId", "futureDate")],
+    "variable": [{"key": k, "value": ""} for k in ("leaderToken", "studentToken", "facultyToken", "coordinatorToken", "panelToken", "guide2Token", "projectId", "taskId", "task2Id", "subtaskId", "evidenceId", "notificationId", "reviewId", "requirementId", "attachmentId", "suggestionId", "futureDate")],
     "item": [{"name": n, "item": items} for n, items in folders],
 }
 environment = {

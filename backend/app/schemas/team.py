@@ -31,7 +31,8 @@ class TeamCreate(CamelModel):
 class TeamUpdate(CamelModel):
     name: str | None = Field(default=None, min_length=3, max_length=80)
     description: str | None = Field(default=None, max_length=300)
-    faculty_id: str | None = None
+    faculty_id: str | None = None  # the team's default guide
+    apply_to_projects: bool = False  # also make a new default guide the guide of the team's active projects
 
 
 class MemberAdd(CamelModel):
@@ -56,7 +57,8 @@ class MemberRoleUpdate(CamelModel):
 
 
 class TeamStaffUpdate(CamelModel):
-    """Coordinator: the team's faculty guide and review panel."""
+    """Coordinator: the team's default guide and review panel."""
 
     faculty_id: str
     panel_ids: list[str] = Field(default_factory=list, max_length=10)
+    apply_to_projects: bool = False

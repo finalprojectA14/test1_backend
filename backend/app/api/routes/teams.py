@@ -3,12 +3,29 @@ from sqlalchemy import func, select
 
 from app.api.deps import DB, CoordinatorUser, CurrentUser, LeaderUser
 from app.core.errors import AppError
-from app.models import Team, TeamMember, TeamPanelMember, User
+from app.models import Project, Team, TeamMember, TeamPanelMember, User
 from app.schemas.team import MemberAdd, MemberRoleUpdate, TeamCreate, TeamOut, TeamStaffUpdate, TeamUpdate
 from app.services import access
 from app.services.events import active_project_id, log_activity, notify
 
 router = APIRouter(prefix="/teams", tags=["teams"])
+
+
+def _apply_guide_to_active_projects(db, team: Team, faculty_id: str) -> list[Project]:
+    """Make faculty_id the guide of every project of the team that isn't completed."""
+    projects = list(db.scalars(select(Project).where(Project.team_id == team.id, Project.status != "Completed", Project.guide_id != faculty_id)))
+    for p in projects:
+        p.guide_id = faculty_id
+    return projects
+
+
+def _notify_new_default_guide(db, team: Team, faculty_id: str, moved: list[Project]) -> None:
+    if moved:
+        titles = ", ".join(f"“{p.title}”" for p in moved)
+        message = f"You are now the guide for {team.name} ({titles})."
+    else:
+        message = f"You are now the default guide for {team.name}."
+    notify(db, user_id=faculty_id, title="New team assigned", message=message, link=f"teams/{team.id}")
 
 
 def _faculty_or_422(db, faculty_id: str) -> User:
@@ -58,7 +75,9 @@ def update_team(team_id: str, body: TeamUpdate, db: DB, user: CurrentUser):
     if body.faculty_id is not None and body.faculty_id != team.faculty_id:
         _faculty_or_422(db, body.faculty_id)
         team.faculty_id = body.faculty_id
-        notify(db, user_id=body.faculty_id, title="New team assigned", message=f"You are now the guide for {team.name}.", link=f"teams/{team.id}")
+        moved = _apply_guide_to_active_projects(db, team, body.faculty_id) if body.apply_to_projects else []
+        if body.faculty_id != user.id:
+            _notify_new_default_guide(db, team, body.faculty_id, moved)
     log_activity(db, user_id=user.id, project_id=active_project_id(db, team.id), type="team", message=f"updated team “{team.name}”")
     db.commit()
     return team
@@ -135,7 +154,7 @@ def update_member_role(team_id: str, user_id: str, body: MemberRoleUpdate, db: D
 
 @router.put("/{team_id}/staff", response_model=TeamOut)
 def assign_staff(team_id: str, body: TeamStaffUpdate, db: DB, user: CoordinatorUser):
-    """Coordinator: set the team's faculty guide and review panel."""
+    """Coordinator: set the team's default guide and review panel (optionally moving its active projects too)."""
     team = access.get_team_or_404(db, team_id)
     _faculty_or_422(db, body.faculty_id)
     panel_ids = list(dict.fromkeys(p for p in body.panel_ids if p and p != body.faculty_id))
@@ -150,8 +169,9 @@ def assign_staff(team_id: str, body: TeamStaffUpdate, db: DB, user: CoordinatorU
     db.flush()
     team.panel_links.extend(TeamPanelMember(user_id=uid, position=i) for i, uid in enumerate(panel_ids))
     log_activity(db, user_id=user.id, project_id=active_project_id(db, team.id), type="team", message=f"updated the guide and review panel of {team.name}")
-    if guide_changed:
-        notify(db, user_id=body.faculty_id, title="New team assigned", message=f"You are now the guide for {team.name}.", link=f"teams/{team.id}")
+    moved = _apply_guide_to_active_projects(db, team, body.faculty_id) if body.apply_to_projects else []
+    if guide_changed or moved:
+        _notify_new_default_guide(db, team, body.faculty_id, moved)
     for uid in panel_ids:
         if uid not in before:
             notify(db, user_id=uid, title="Added to a review panel", message=f"You are on the review panel for {team.name}.", link="projects")
