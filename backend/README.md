@@ -87,7 +87,7 @@ All seeded accounts use the password `demo123` (stored as a bcrypt hash). They a
 Public sign-up offers **Student** and **Team Leader** only, so nobody can make themselves staff.
 
 - An administrator creates the first **project coordinator** (and can create faculty accounts) with the script below.
-- The coordinator then adds **faculty guides** and **review panel members** in the app (Guides & Panel, `POST /users/staff`). Those accounts start without a password; the person sets one with *Forgot password*.
+- The coordinator then adds **faculty guides** and **review panel members** in the app (Guides & Panel, `POST /users/staff`). The coordinator sets a **temporary password** for each one and shares it with them; they can change it under *Profile → Change password*.
 
 ```bash
 python -m app.scripts.create_user --role coordinator --name "Dr. Jane Doe" --email jane@college.edu --department "Computer Science" --designation "Project Coordinator"

@@ -90,10 +90,21 @@ class ResetPasswordRequest(CamelModel):
 
 
 class StaffCreate(CamelModel):
-    """Coordinator: create a faculty guide or review panel account. They set a password with "Forgot password"."""
+    """Coordinator: create a faculty guide or review panel account with a temporary password.
+
+    The coordinator shares the password with the person, who can change it under Profile.
+    """
 
     role: StaffRole
     name: str = Field(min_length=3, max_length=120)
     email: EmailStr
+    password: str = Field(min_length=6, max_length=128)
     department: str = Field(default="", max_length=120)
     designation: str = Field(default="", max_length=120)
+
+    @field_validator("password")
+    @classmethod
+    def _mix(cls, v: str) -> str:
+        if not (any(c.isdigit() for c in v) and any(c.isalpha() for c in v)):
+            raise ValueError("Use a mix of letters and numbers")
+        return v

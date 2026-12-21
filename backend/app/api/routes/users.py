@@ -22,18 +22,18 @@ def list_users(db: DB, user: CurrentUser):
 
 @router.post("/staff", response_model=UserPrivate, status_code=201)
 def create_staff(body: StaffCreate, db: DB, user: CoordinatorUser):
-    """Coordinator: add a faculty guide or review panel account. No password yet – they set one with "Forgot password"."""
+    """Coordinator: add a faculty guide or review panel account with a temporary password to share with them."""
     email = body.email.strip().lower()
     if db.scalar(select(User.id).where(func.lower(User.email) == email)):
         raise AppError("An account with this email already exists.", 409)
     staff = User(
-        name=body.name.strip(), email=email, password_hash=None, role=body.role,
+        name=body.name.strip(), email=email, password_hash=hash_password(body.password), role=body.role,
         department=body.department.strip(), designation=body.designation.strip(), skills=[],
     )
     db.add(staff)
     db.flush()
     log_activity(db, user_id=user.id, type="team", message=f"added {staff.name} as a {'faculty guide' if body.role == 'faculty' else 'review panel member'}")
-    notify(db, user_id=staff.id, title="Welcome to TaskNest", message="The project coordinator created your account.")
+    notify(db, user_id=staff.id, title="Welcome to TaskNest", message="The project coordinator created your account. Change your temporary password under Profile.")
     db.commit()
     return user_out(staff, user)
 

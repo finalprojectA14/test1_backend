@@ -9,7 +9,23 @@ import { Field } from '../../components/common/Field';
 import { Segmented } from '../../components/common/Tabs';
 import { projectGuideId } from '../../utils/guides';
 import { isEmail } from '../../utils/validation';
-import { isApiEnabled } from '../../services/api';
+
+/** A readable temporary password: 10 characters, always with letters and numbers (no look-alikes such as 0/O, 1/l). */
+function makeTempPassword() {
+  const letters = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ';
+  const digits = '23456789';
+  const all = letters + digits;
+  const n = new Uint32Array(10);
+  crypto.getRandomValues(n);
+  const chars = Array.from(n, (x) => all[x % all.length]);
+  chars[n[0] % 10] = letters[n[1] % letters.length];
+  let d = n[2] % 10;
+  if (d === n[0] % 10) d = (d + 1) % 10;
+  chars[d] = digits[n[3] % digits.length];
+  return chars.join('');
+}
+
+const isValidTempPassword = (p) => p.length >= 6 && /[a-z]/i.test(p) && /\d/.test(p);
 
 /** Coordinator: faculty guides and review panel members (/coordinator/people). */
 export default function People() {
@@ -60,9 +76,11 @@ export default function People() {
 
 function AddStaffModal({ onClose, defaultRole }) {
   const { actions } = useData();
-  const [v, setV] = useState({ role: defaultRole, name: '', email: '', department: '', designation: '' });
+  const [v, setV] = useState(() => ({ role: defaultRole, name: '', email: '', password: makeTempPassword(), department: '', designation: '' }));
   const [errors, setErrors] = useState({});
-  const [create, pending] = useAsyncAction(actions.createStaff, (u) => `Account created for ${u.name}`);
+  const [showPassword, setShowPassword] = useState(true);
+  const [copied, setCopied] = useState(false);
+  const [create, pending] = useAsyncAction(actions.createStaff, (u) => `Account created for ${u.name}. Share the temporary password with them.`);
   const set = (k, val) => setV((s) => ({ ...s, [k]: val }));
 
   const submit = async (e) => {
@@ -70,9 +88,10 @@ function AddStaffModal({ onClose, defaultRole }) {
     const errs = {};
     if (v.name.trim().length < 3) errs.name = 'Enter the full name.';
     if (!isEmail(v.email)) errs.email = 'Enter a valid email address.';
+    if (!isValidTempPassword(v.password)) errs.password = 'Use at least 6 characters with letters and numbers.';
     setErrors(errs);
     if (Object.keys(errs).length) return;
-    const ok = await create(v);
+    const ok = await create({ ...v, password: v.password.trim() });
     if (ok) onClose();
   };
 
@@ -101,11 +120,19 @@ function AddStaffModal({ onClose, defaultRole }) {
         <Field label="Email" htmlFor="sa-email" error={errors.email}>
           <input id="sa-email" type="email" className={`form-control ${errors.email ? 'is-invalid' : ''}`} value={v.email} onChange={(e) => set('email', e.target.value)} placeholder="name@college.edu" />
         </Field>
+        <Field label="Temporary password" htmlFor="sa-password" error={errors.password} hint="Share it with them privately. They can change it under Profile → Change password.">
+          <div className="input-group">
+            <input id="sa-password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" className={`form-control font-monospace ${errors.password ? 'is-invalid' : ''}`} value={v.password} onChange={(e) => { setCopied(false); setErrors((x) => ({ ...x, password: undefined })); set('password', e.target.value); }} />
+            <button type="button" className="btn btn-outline-secondary" onClick={() => setShowPassword((x) => !x)} aria-label={showPassword ? 'Hide password' : 'Show password'} title={showPassword ? 'Hide' : 'Show'}><i className={`bi ${showPassword ? 'bi-eye-slash' : 'bi-eye'}`} /></button>
+            <button type="button" className="btn btn-outline-secondary" onClick={() => { setCopied(false); setErrors((x) => ({ ...x, password: undefined })); set('password', makeTempPassword()); }} aria-label="Generate a new password" title="Generate new"><i className="bi bi-arrow-repeat" /></button>
+            <button type="button" className="btn btn-outline-secondary" onClick={() => navigator.clipboard?.writeText(v.password).then(() => setCopied(true), () => {})} aria-label="Copy password" title="Copy"><i className={`bi ${copied ? 'bi-check2' : 'bi-clipboard'}`} /></button>
+          </div>
+        </Field>
         <div className="row g-3">
           <div className="col-md-6"><Field label="Department" htmlFor="sa-dept" optional className=""><input id="sa-dept" className="form-control" value={v.department} onChange={(e) => set('department', e.target.value)} /></Field></div>
           <div className="col-md-6"><Field label="Designation" htmlFor="sa-desig" optional className=""><input id="sa-desig" className="form-control" value={v.designation} onChange={(e) => set('designation', e.target.value)} placeholder="Associate Professor" /></Field></div>
         </div>
-        <p className="small-xs tn-faint mt-3 mb-0"><i className="bi bi-info-circle" /> {isApiEnabled ? <>The new account has no password yet. They set one with <strong>Forgot password</strong> on the sign-in page.</> : <>Demo mode: the new account signs in with the password <code>demo123</code>.</>}</p>
+        <p className="small-xs tn-faint mt-3 mb-0"><i className="bi bi-info-circle" /> They sign in with this email and the temporary password. Copy the password before you create the account – it isn't shown again.</p>
       </form>
     </Modal>
   );

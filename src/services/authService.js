@@ -52,18 +52,20 @@ export const authService = {
     });
   },
 
-  /** Coordinator: create a panel member or faculty guide account (demo password demo123). */
+  /** Coordinator: create a panel member or faculty guide account with a temporary password. */
   createStaff(values) {
     return request({
       api: () => api.post('/users/staff', values),
       mock: () => {
         const email = values.email.trim().toLowerCase();
         if (mockDb.where('users', (u) => u.email.toLowerCase() === email).length) throw new ServiceError('An account with this email already exists.', 409);
+        const password = (values.password || '').trim();
+        if (password.length < 6 || !/[a-z]/i.test(password) || !/\d/.test(password)) throw new ServiceError('Use at least 6 characters with letters and numbers.', 422);
         const user = mockDb.insert('users', {
           id: uid('u'),
           name: values.name.trim(),
           email,
-          password: 'demo123',
+          password,
           role: values.role,
           department: values.department?.trim() || '',
           designation: values.designation?.trim() || '',
@@ -72,7 +74,7 @@ export const authService = {
           skills: [],
           joinedAt: new Date().toISOString(),
         });
-        mockDb.notify({ userId: user.id, title: 'Welcome to TaskNest', message: 'The project coordinator created your account.', type: 'info' });
+        mockDb.notify({ userId: user.id, title: 'Welcome to TaskNest', message: 'The project coordinator created your account. Change your temporary password under Profile.', type: 'info' });
         return publicUser(user);
       },
     });

@@ -48,11 +48,22 @@ def test_coordinator_assigns_staff_and_creates_accounts(client, as_user):
     assert client.put("/api/teams/t2/staff", json={"facultyId": "u13", "panelIds": ["u2"]}, headers=coord).status_code == 422
     assert client.put("/api/teams/t2/staff", json={"facultyId": "u13", "panelIds": []}, headers=as_user("faculty")).status_code == 403
 
-    r = client.post("/api/users/staff", json={"role": "panel", "name": "Dr. New Panelist", "email": "new.panel@tasknest.edu"}, headers=coord)
+    r = client.post("/api/users/staff", json={"role": "panel", "name": "Dr. New Panelist", "email": "new.panel@tasknest.edu", "password": "temp1234"}, headers=coord)
     assert r.status_code == 201 and r.json()["role"] == "panel"
-    assert client.post("/api/users/staff", json={"role": "panel", "name": "Dup Person", "email": "NEW.panel@tasknest.edu"}, headers=coord).status_code == 409
-    assert client.post("/api/users/staff", json={"role": "coordinator", "name": "Sneaky One", "email": "x@tasknest.edu"}, headers=coord).status_code == 422
-    assert client.post("/api/users/staff", json={"role": "panel", "name": "Sneaky One", "email": "y@tasknest.edu"}, headers=as_user("faculty")).status_code == 403
+    assert "password" not in r.json() and "passwordHash" not in r.json()
+    # The new account signs in with the temporary password, then changes it.
+    login = client.post("/api/auth/login", json={"email": "new.panel@tasknest.edu", "password": "temp1234"})
+    assert login.status_code == 200 and login.json()["user"]["role"] == "panel"
+    new_id, new_auth = login.json()["user"]["id"], {"Authorization": f"Bearer {login.json()['token']}"}
+    assert client.post(f"/api/users/{new_id}/password", json={"current": "temp1234", "next": "mine5678"}, headers=new_auth).status_code == 200
+    assert client.post("/api/auth/login", json={"email": "new.panel@tasknest.edu", "password": "temp1234"}).status_code == 401
+    assert client.post("/api/auth/login", json={"email": "new.panel@tasknest.edu", "password": "mine5678"}).status_code == 200
+    # A temporary password is required and must mix letters and numbers.
+    assert client.post("/api/users/staff", json={"role": "faculty", "name": "No Password", "email": "np@tasknest.edu"}, headers=coord).status_code == 422
+    assert client.post("/api/users/staff", json={"role": "faculty", "name": "Weak Password", "email": "wp@tasknest.edu", "password": "abcdefgh"}, headers=coord).status_code == 422
+    assert client.post("/api/users/staff", json={"role": "panel", "name": "Dup Person", "email": "NEW.panel@tasknest.edu", "password": "temp1234"}, headers=coord).status_code == 409
+    assert client.post("/api/users/staff", json={"role": "coordinator", "name": "Sneaky One", "email": "x@tasknest.edu", "password": "temp1234"}, headers=coord).status_code == 422
+    assert client.post("/api/users/staff", json={"role": "panel", "name": "Sneaky One", "email": "y@tasknest.edu", "password": "temp1234"}, headers=as_user("faculty")).status_code == 403
     # Public signup still can't create staff roles.
     assert client.post("/api/auth/register", json={"name": "Fake Coord", "email": "fake@x.edu", "password": "abc123", "role": "coordinator", "department": "CS"}).status_code == 422
 
