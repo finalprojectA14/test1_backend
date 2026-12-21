@@ -21,6 +21,18 @@ def test_member_management(client, as_user):
     assert r.status_code == 200 and all(m["userId"] != "u15" for m in r.json()["members"])
 
 
+def test_add_existing_member_ignores_blank_invite_fields(client, as_user):
+    """The Add member form sends the unused "invite" fields as empty strings; that must not be an error."""
+    leader = as_user("leader")
+    body = {"mode": "existing", "userId": "u15", "name": "", "email": "", "department": "", "role": "Developer"}
+    r = client.post("/api/teams/t1/members", json=body, headers=leader)
+    assert r.status_code == 201, r.text
+    assert any(m["userId"] == "u15" for m in r.json()["members"])
+    # Blank fields in "new" mode are still rejected with a clear message.
+    r = client.post("/api/teams/t1/members", json={"mode": "new", "name": "", "email": "", "role": "Developer"}, headers=leader)
+    assert r.status_code == 422 and "full name and email" in r.text
+
+
 def test_invite_new_member_creates_passwordless_student(client, as_user):
     leader = as_user("leader")
     r = client.post("/api/teams/t1/members", json={"mode": "new", "name": "Zoya Khan", "email": "zoya@tasknest.edu", "department": "CS", "role": "Developer"}, headers=leader)

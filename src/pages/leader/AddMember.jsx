@@ -40,7 +40,11 @@ export default function AddMember() {
     const errs = validateMember(v, users.map((u) => u.email.toLowerCase()));
     setErrors(errs);
     if (Object.keys(errs).length) return;
-    const ok = await add(v.teamId, v);
+    // Send only the fields for the chosen mode (the unused ones are empty strings).
+    const payload = v.mode === 'existing'
+      ? { mode: 'existing', userId: v.userId, role: v.role }
+      : { mode: 'new', name: v.name.trim(), email: v.email.trim(), department: v.department.trim(), role: v.role };
+    const ok = await add(v.teamId, payload);
     if (ok) navigate(`/leader/team?team=${v.teamId}`);
   };
 

@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import EmailStr, Field, model_validator
+from pydantic import EmailStr, Field, field_validator, model_validator
 
 from app.schemas.common import CamelModel, UTCDateTime
 
@@ -42,6 +42,12 @@ class MemberAdd(CamelModel):
     email: EmailStr | None = None
     department: str = Field(default="", max_length=120)
     role: str = Field(min_length=2, max_length=60)
+
+    @field_validator("user_id", "name", "email", mode="before")
+    @classmethod
+    def _blank_is_none(cls, v):
+        # The form sends the unused fields as "" (e.g. no email when adding an existing student).
+        return None if isinstance(v, str) and not v.strip() else v
 
     @model_validator(mode="after")
     def _check_mode(self):
