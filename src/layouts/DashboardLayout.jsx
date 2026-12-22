@@ -11,7 +11,8 @@ import { STORAGE_KEYS } from '../utils/constants';
 
 export default function DashboardLayout() {
   const { user } = useAuth();
-  const { loading, notifications, tasks: allTasks } = useData();
+  const { loading, loadError, retry, notifications, tasks: allTasks, projects } = useData();
+  const nothingLoaded = !allTasks.length && !projects.length;
   const { myTasks, tasks, reviews, suggestions } = useScope();
   const [collapsed, setCollapsed] = useState(() => storage.get(STORAGE_KEYS.SIDEBAR, false));
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -44,8 +45,33 @@ export default function DashboardLayout() {
       <div className="tn-main">
         <Navbar onToggleSidebar={toggle} />
         <main className="tn-content" id="main">
-          {loading && !allTasks.length ? <Loader /> : <Outlet />}
+          {loading && nothingLoaded ? <Loader /> : (loadError && nothingLoaded) ? <LoadFailed message={loadError} onRetry={retry} /> : (
+            <>
+              {loadError && (
+                <div className="tn-callout warn mb-4" role="alert">
+                  <i className="bi bi-exclamation-triangle" />
+                  <div className="flex-grow-1">The latest data could not be loaded: {loadError} What you see may be out of date.</div>
+                  <button type="button" className="btn btn-light btn-sm" onClick={retry}>Try again</button>
+                </div>
+              )}
+              <Outlet />
+            </>
+          )}
         </main>
+      </div>
+    </div>
+  );
+}
+
+/** Shown instead of an endless spinner when the first load fails. */
+function LoadFailed({ message, onRetry }) {
+  return (
+    <div className="tn-loading" role="alert">
+      <div className="text-center" style={{ maxWidth: 420 }}>
+        <i className="bi bi-cloud-slash d-block mb-2" style={{ fontSize: '2rem' }} aria-hidden="true" />
+        <h2 className="h5">Couldn’t load your data</h2>
+        <p className="small tn-muted">{message}</p>
+        <button type="button" className="btn btn-primary btn-sm" onClick={onRetry}><i className="bi bi-arrow-clockwise" /> Try again</button>
       </div>
     </div>
   );

@@ -22,6 +22,7 @@ export function DataProvider({ children }) {
   const { user } = useContext(AuthContext);
   const [data, setData] = useState(EMPTY);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
   const refresh = useCallback(async () => {
     if (!user) {
@@ -29,19 +30,32 @@ export function DataProvider({ children }) {
       setLoading(false);
       return;
     }
-    const [users, teams, projects, tasks, activities, notifications, reviews, suggestions] = await Promise.all([
-      authService.listUsers(),
-      teamService.list(),
-      projectService.list(),
-      taskService.list(),
-      activityService.list(),
-      notificationService.list(user.id),
-      reviewService.list(),
-      suggestionService.list(),
-    ]);
-    setData({ users, teams, projects, tasks, activities, notifications, reviews, suggestions });
-    setLoading(false);
+    try {
+      const [users, teams, projects, tasks, activities, notifications, reviews, suggestions] = await Promise.all([
+        authService.listUsers(),
+        teamService.list(),
+        projectService.list(),
+        taskService.list(),
+        activityService.list(),
+        notificationService.list(user.id),
+        reviewService.list(),
+        suggestionService.list(),
+      ]);
+      setData({ users, teams, projects, tasks, activities, notifications, reviews, suggestions });
+      setLoadError('');
+    } catch (err) {
+      // Don't leave the page loading forever: keep what was loaded before and show the error.
+      setLoadError(err?.message || 'The data could not be loaded.');
+    } finally {
+      setLoading(false);
+    }
   }, [user]);
+
+  const retry = useCallback(() => {
+    setLoading(true);
+    setLoadError('');
+    return refresh();
+  }, [refresh]);
 
   useEffect(() => {
     setLoading(true);
@@ -115,7 +129,7 @@ export function DataProvider({ children }) {
     };
   }, [data]);
 
-  const value = useMemo(() => ({ ...data, ...lookups, loading, actions }), [data, lookups, loading, actions]);
+  const value = useMemo(() => ({ ...data, ...lookups, loading, loadError, retry, actions }), [data, lookups, loading, loadError, retry, actions]);
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }
