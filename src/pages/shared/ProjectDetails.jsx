@@ -26,7 +26,7 @@ import { KanbanBoard } from '../../components/tasks/KanbanBoard';
 import { ContributionTable } from '../../components/progress/ContributionTable';
 import { STATUS_META, REVIEW_STAGES } from '../../utils/constants';
 import { ReviewStages } from '../../components/reviews/ReviewStages';
-import { canChangeGuide, canEditReview } from '../../utils/permissions';
+import { canChangeGuide, canRequestReview, canScheduleReview } from '../../utils/permissions';
 import { projectGuideId } from '../../utils/guides';
 import { ChangeGuideModal } from '../../components/projects/ChangeGuideModal';
 import { byStage } from '../../utils/reviews';
@@ -69,7 +69,8 @@ export default function ProjectDetails() {
   const left = daysUntil(project.endDate);
 
   const projectReviews = reviews.filter((r) => r.projectId === projectId).sort(byStage);
-  const canAddReview = canEditReview(user, team, project);
+  const reviewAdd = canScheduleReview(user) ? 'new' : canRequestReview(user, team) ? 'request' : null;
+  const canAddReview = Boolean(reviewAdd);
   const guideId = projectGuideId(project, team);
   const guide = usersById[guideId];
   const mayChangeGuide = canChangeGuide(user, team);
@@ -216,8 +217,8 @@ export default function ProjectDetails() {
           subtitle={`${projectReviews.filter((r) => r.status === 'Completed').length} of ${REVIEW_STAGES.length} completed · Review 0 to Final Review`}
           actions={<Link to={`${base}/reviews`} className="btn btn-light btn-sm">All reviews</Link>}
         >
-          <ReviewStages reviews={projectReviews} base={base} onAdd={canAddReview ? (s) => navigate(`${base}/reviews/new?project=${project.id}&stage=${encodeURIComponent(s)}`) : undefined} />
-          {!canAddReview && <p className="small tn-muted mt-3 mb-0"><i className="bi bi-eye" /> View only. Open a review to see marks, comments, requirement changes, files and the summary.</p>}
+          <ReviewStages reviews={projectReviews} base={base} addLabel={reviewAdd === 'new' ? 'Schedule' : 'Request'} onAdd={canAddReview ? (s) => navigate(`${base}/reviews/${reviewAdd}?project=${project.id}&stage=${encodeURIComponent(s)}`) : undefined} />
+          {!canAddReview && <p className="small tn-muted mt-3 mb-0"><i className="bi bi-eye" /> Open a review to see the panel, guide and coordinator marks and comments, requirement changes, files and the summary. Review dates are arranged by the project coordinator.</p>}
         </Card>
       )}
 

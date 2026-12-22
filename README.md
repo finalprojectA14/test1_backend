@@ -1,6 +1,6 @@
 # TaskNest – Student Project Collaboration & Progress Management Platform
 
-A complete, responsive **frontend** for TaskNest: student teams create academic projects, manage members, assign tasks with priorities, deadlines, dependencies and subtasks, submit evidence, and track progress and individual contribution. Each project has its own faculty guide, who monitors it, reviews evidence and produces the final contribution summary. A project coordinator assigns guides and review panels, and every project review meeting (Review 0 to the Final Review) is recorded with marks, comments, panel members, requirement changes, files and a summary. Review panel members can view progress and send suggestions.
+A complete, responsive **frontend** for TaskNest: student teams create academic projects, manage members, assign tasks with priorities, deadlines, dependencies and subtasks, submit evidence, and track progress and individual contribution. Each project has its own faculty guide, who monitors it, reviews evidence and produces the final contribution summary. A project coordinator assigns guides and review panels, and team leaders request review dates, which only the coordinator schedules. Every review (Review 0 to the Final Review) has three separate sections – panel members, guide and coordinator – each with its own marks and comments, plus requirement changes, files and a summary. Review panel members enter their own marks and comments and send suggestions.
 
 > **Two modes.** By default everything runs in the browser using sample data persisted to `localStorage` (demo mode – this is what the GitHub Pages site shows). Set `VITE_API_BASE_URL` to switch the same UI to the **FastAPI + MySQL backend in [`backend/`](backend/README.md)**, with real accounts, JWT authentication and server-side permissions.
 
@@ -50,7 +50,7 @@ npm run preview
 | Team Leader | `ananya@tasknest.edu` | Leads Team Alpha (one active and one completed project) |
 | Faculty Guide | `kavitha.rao@tasknest.edu` | Guides Team Alpha and Team Beta |
 | Project Coordinator | `coordinator@tasknest.edu` | Every team, project and review; assigns guides and review panels |
-| Review Panel | `anil.kumar@tasknest.edu` | On the panel for Team Alpha and Team Beta (view only + suggestions) |
+| Review Panel | `anil.kumar@tasknest.edu` | On the panel for Team Alpha and Team Beta (own review marks + suggestions) |
 
 Other sample users: `priya@`, `rahul@`, `sneha@`, `karan@`, `meera@`, `arjun@`, `divya@`, `nikhil@` (students), `vikram@`, `rohan@` (leaders), `suresh.menon@` (faculty), `meenakshi.iyer@` (review panel) – all `@tasknest.edu`.
 

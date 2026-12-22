@@ -135,7 +135,9 @@ All paths are under `/api`. Every endpoint except login, register, forgot-passwo
 | Progress | `GET /progress/projects/:id`, `GET /progress/projects/:id/contribution`, `GET /progress/members/:id` |
 | Reports | `GET /reports/projects/:id/summary` (JSON), `GET /reports/projects/:id/contribution.csv` |
 | Coordinator | `PUT /teams/:id/staff` (guide + review panel), `POST /users/staff` (add a faculty or panel account) |
-| Project reviews | `GET /reviews`, `GET /reviews/:id`, `POST /reviews`, `PUT /reviews/:id`, `DELETE /reviews/:id`, `POST /reviews/:id/requirements/:rcId/toggle` |
+| Project reviews | `GET /reviews`, `GET /reviews/:id`, `POST /reviews` (coordinator schedules), `PUT /reviews/:id`, `DELETE /reviews/:id`, `POST /reviews/:id/requirements/:rcId/toggle` |
+| Review requests | `POST /reviews/request` (leader requests a review), `POST /reviews/:id/date-request` (leader asks for another date), `POST /reviews/:id/date-request/resolve` `{accept}` (coordinator) |
+| Review sections | `PUT /reviews/:id/evaluations/panel/:panelMemberId`, `PUT /reviews/:id/evaluations/guide`, `PUT /reviews/:id/evaluations/coordinator` – body `{marks: [{userId, score}], comments}` |
 | Review files | `POST /reviews/:id/attachments` (multipart: `file`, `kind`), `GET /reviews/:id/attachments/:aid`, `DELETE /reviews/:id/attachments/:aid` |
 | Panel suggestions | `GET /suggestions`, `POST /suggestions`, `PATCH /suggestions/:id/acknowledge`, `DELETE /suggestions/:id` |
 | Health | `GET /health` |
@@ -164,17 +166,23 @@ Errors always come back as `{ "message": "...", "errors"?: [...] }`, which the f
 | Choose or change a project's guide | The team leader, the coordinator |
 | Comment on a task | Anyone who can see the task, except review panel members |
 | Assign a team's default guide and review panel; add faculty and panel accounts | The project coordinator |
-| Add a review and edit its details, comments, requirement changes, files and summary | The team leader, the project's guide, the coordinator |
-| Enter marks, change maximum marks, delete a review | The project's guide, the coordinator |
+| Request a review or another review date (the coordinators and the project's guide are notified); withdraw a request that is still open | The team leader |
+| Schedule a review, accept or decline a date, edit details (date, venue, panel, maximum marks, requirement changes, summary), delete | The project coordinator |
+| Add review files, tick off requirement changes | The team leader, the coordinator (a file can be removed by whoever uploaded it, or the coordinator) |
+| Panel members review – marks and comments | Each panel member on the review, for their own entry only |
+| Guide review – marks and comments | The project's guide |
+| Coordinator review – marks and comments; correct any section if needed | The project coordinator |
 | Send a panel suggestion | A review panel member of that team |
 | Mark a suggestion as addressed | Its recipient (for team-wide ones, the team leader) |
 | Remove evidence | The uploader, until it's approved; the team leader at any time |
 
 **Reviews and suggestions**
 - One review per stage per project: Review 0, 1, 2, 3 and Final Review (`409` for a duplicate).
-- Marks go only to team members and must be between 0 and the maximum.
+- Every review has three separate sections – panel members (one entry per panel member), guide and coordinator – each with its own marks and comments. There is no combined total.
+- Marks go only to team members and must be between 0 and the review's maximum (the same maximum for each section). The maximum can't be set below marks already given.
+- No marks can be entered while a review is only *Requested*.
 - Review files use the same storage and limits as evidence (`UPLOAD_DIR/review-<id>/`, `MAX_UPLOAD_MB`, allowed file types).
-- Panel members have read-only access: they can't change tasks, projects or reviews, or comment on tasks.
+- Panel members can't change tasks, projects or review details, or comment on tasks; they only write their own panel review and send suggestions.
 - Private suggestions (to the leader or one member) are returned only to their author and recipient – not even to the guide or the coordinator. Team-wide ones go to the team, its guide, its panel and coordinators.
 
 **Tasks**
@@ -259,7 +267,7 @@ backend/
 │   ├── services/          access rules, activity/notifications, progress formulas, file storage, serializers
 │   ├── seed/              demo data (exported from the frontend's mockData.js) + loader
 │   └── scripts/           create_user (coordinator / faculty accounts)
-├── alembic/               migrations (0001 initial schema, 0002 microsecond timestamps, 0003 reviews & panels, 0004 per-project guides)
+├── alembic/               migrations (0001 initial schema, 0002 microsecond timestamps, 0003 reviews & panels, 0004 per-project guides, 0005 review sections & date requests)
 ├── postman/               collection, environment, fixture file
 ├── tests/                 pytest suite
 ├── requirements.txt       runtime dependencies (pinned)

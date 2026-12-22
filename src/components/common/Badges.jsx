@@ -38,9 +38,9 @@ export function ReviewBadge({ status }) {
   );
 }
 
-const REVIEW_MEETING_TONE = { Completed: 'done', Scheduled: 'progress', Postponed: 'blocked' };
+const REVIEW_MEETING_TONE = { Completed: 'done', Scheduled: 'progress', Postponed: 'blocked', Requested: 'todo' };
 
-/** Status of a project review meeting (Scheduled / Completed / Postponed). */
+/** Status of a project review meeting (Requested / Scheduled / Completed / Postponed). */
 export function ReviewStatusBadge({ status }) {
   return <span className={`tn-badge ${REVIEW_MEETING_TONE[status] || 'neutral'}`}>{status}</span>;
 }

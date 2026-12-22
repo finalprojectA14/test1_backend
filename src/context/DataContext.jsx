@@ -85,6 +85,10 @@ export function DataProvider({ children }) {
 
       createReview: run((v) => reviewService.create(v, me)),
       updateReview: run((id, v) => reviewService.update(id, v, me)),
+      requestReview: run((v) => reviewService.requestReview(v, me)),
+      requestReviewDate: run((id, v) => reviewService.requestDate(id, v, me)),
+      resolveDateRequest: run((id, accept) => reviewService.resolveDateRequest(id, accept, me)),
+      saveEvaluation: run((id, section, evaluatorId, v) => reviewService.saveEvaluation(id, section, evaluatorId, v, me)),
       deleteReview: run((id) => reviewService.remove(id, me)),
       toggleRequirement: run((id, rcId) => reviewService.toggleRequirement(id, rcId, me)),
       addReviewAttachment: run((id, payload) => reviewService.addAttachment(id, payload, me)),

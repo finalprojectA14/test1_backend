@@ -24,6 +24,7 @@ export const ROLE_ICONS = {
 
 /** Project review meetings, from the zeroth review up to the final review. */
 export const REVIEW_STAGES = ['Review 0', 'Review 1', 'Review 2', 'Review 3', 'Final Review'];
+/** Statuses the coordinator sets. A team leader's request starts as 'Requested' until the coordinator schedules it. */
 export const REVIEW_STATUSES = ['Scheduled', 'Completed', 'Postponed'];
 export const REVIEW_MODES = ['Offline', 'Online'];
 export const REVIEW_ATTACHMENT_KINDS = ['Presentation', 'Report', 'Abstract', 'Minutes of meeting', 'Other'];

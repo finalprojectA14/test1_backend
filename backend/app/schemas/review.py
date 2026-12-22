@@ -38,6 +38,47 @@ class AttachmentOut(CamelModel):
     stored: bool  # false for sample data that has details only, no file
 
 
+class EvaluationIn(CamelModel):
+    marks: list[MarkIn] = Field(default_factory=list, max_length=20)
+    comments: str = Field(default="", max_length=3000)
+
+
+class EvaluationOut(CamelModel):
+    id: str
+    section: str
+    evaluator_id: str | None = None
+    marks: list[MarkOut] = []
+    comments: str = ""
+    updated_by: str | None = None
+    updated_at: UTCDateTime | None = None
+
+
+class DateRequestOut(CamelModel):
+    date: dt.date
+    note: str = ""
+    requested_by: str | None = None
+    requested_at: UTCDateTime | None = None
+
+
+class ReviewRequestIn(CamelModel):
+    """The team leader asks the coordinator for a review."""
+
+    project_id: str
+    stage: ReviewStage
+    date: dt.date
+    mode: MeetingMode = "Offline"
+    note: str = Field(default="", max_length=500)
+
+
+class DateRequestIn(CamelModel):
+    date: dt.date
+    note: str = Field(default="", max_length=500)
+
+
+class DateRequestResolve(CamelModel):
+    accept: bool
+
+
 class ReviewOut(CamelModel):
     id: str
     project_id: str
@@ -49,8 +90,8 @@ class ReviewOut(CamelModel):
     panel_ids: list[str] = []
     external_panel: list[str] = []
     max_marks: float
-    marks: list[MarkOut] = []
-    comments: str = ""
+    evaluations: list[EvaluationOut] = []
+    date_request: DateRequestOut | None = None
     requirement_changes: list[RequirementOut] = []
     attachments: list[AttachmentOut] = []
     summary: str = ""
@@ -60,6 +101,8 @@ class ReviewOut(CamelModel):
 
 
 class ReviewBase(CamelModel):
+    """Meeting details – only the coordinator sends these. Marks and comments go to /evaluations."""
+
     stage: ReviewStage
     status: MeetingStatus = "Scheduled"
     date: dt.date
@@ -67,12 +110,9 @@ class ReviewBase(CamelModel):
     venue: str = Field(default="", max_length=120)
     panel_ids: list[str] = Field(default_factory=list, max_length=20)
     external_panel: list[str] = Field(default_factory=list, max_length=20)
-    max_marks: float = Field(default=10, gt=0, le=100)
-    comments: str = Field(default="", max_length=3000)
+    max_marks: float = Field(default=10, gt=0, le=100)  # per section
     summary: str = Field(default="", max_length=3000)
     requirement_changes: list[RequirementIn] = Field(default_factory=list, max_length=50)
-    # Only the faculty guide and the coordinator may send marks; omit to keep the current ones.
-    marks: list[MarkIn] | None = None
 
 
 class ReviewCreate(ReviewBase):

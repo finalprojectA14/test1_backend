@@ -8,7 +8,7 @@ def review_body(**over):
     body = {
         "projectId": "p1", "stage": "Review 3", "status": "Scheduled", "date": "2027-02-10", "mode": "Offline",
         "venue": "Seminar Hall 3", "panelIds": ["u18"], "externalPanel": ["Mr. External"], "maxMarks": 30,
-        "comments": "", "summary": "", "requirementChanges": [],
+        "summary": "", "requirementChanges": [],
     }
     body.update(over)
     return body
@@ -25,7 +25,7 @@ def test_coordinator_and_panel_see_the_right_teams(client, as_user):
     assert client.get("/api/projects/p4", headers=panel).status_code == 404
     # Reviews follow project visibility.
     assert {r["projectId"] for r in client.get("/api/reviews", headers=panel).json()} == {"p1", "p2"}
-    assert len(client.get("/api/reviews", headers=coord).json()) == 8
+    assert len(client.get("/api/reviews", headers=coord).json()) == 9
     assert {r["projectId"] for r in client.get("/api/reviews", headers=as_user("other_faculty")).json()} == {"p4"}
 
 
@@ -70,50 +70,137 @@ def test_coordinator_assigns_staff_and_creates_accounts(client, as_user):
 
 # ---------- reviews ----------
 
-def test_leader_adds_review_but_cannot_grade(client, as_user):
-    leader = as_user("leader")
-    r = client.post("/api/reviews", json=review_body(requirementChanges=[{"id": "rc-tmp", "text": "Add caching", "done": False}]), headers=leader)
+def marks(*pairs):
+    return [{"userId": u, "score": n} for u, n in pairs]
+
+
+TEAM = ("u10", "u1", "u2", "u3", "u4")
+
+
+def section(review, name, evaluator=None):
+    return next((e for e in review["evaluations"] if e["section"] == name and (name != "panel" or e["evaluatorId"] == evaluator)), None)
+
+
+def test_only_the_coordinator_schedules_reviews(client, as_user):
+    leader, faculty, coord = as_user("leader"), as_user("faculty"), as_user(COORD)
+    for who in (leader, faculty, as_user(PANEL), as_user("student")):
+        assert client.post("/api/reviews", json=review_body(), headers=who).status_code == 403
+        assert client.put("/api/reviews/r3", json=review_body(stage="Review 2"), headers=who).status_code == 403
+        assert client.delete("/api/reviews/r3", headers=who).status_code == 403
+    r = client.post("/api/reviews", json=review_body(requirementChanges=[{"id": "rc-tmp", "text": "Add caching", "done": False}]), headers=coord)
     assert r.status_code == 201, r.text
     rv = r.json()
-    assert rv["stage"] == "Review 3" and rv["date"] == "2027-02-10" and rv["createdBy"] == "u10" and rv["panelIds"] == ["u18"]
+    assert rv["stage"] == "Review 3" and rv["status"] == "Scheduled" and rv["createdBy"] == "u17" and rv["evaluations"] == []
     assert rv["requirementChanges"][0]["text"] == "Add caching" and rv["requirementChanges"][0]["id"] != "rc-tmp"
-    # Everyone involved is told.
-    for who in ("faculty", "student", PANEL, COORD):
+    for who in ("faculty", "student", PANEL, "leader"):
         assert client.get("/api/notifications", headers=as_user(who)).json()[0]["title"] == "Review 3 scheduled"
-    assert client.post("/api/reviews", json=review_body(), headers=leader).status_code == 409  # one per stage
-    assert client.post("/api/reviews", json=review_body(stage="Final Review", marks=[{"userId": "u1", "score": 5}]), headers=leader).status_code == 403
-    assert client.put(f"/api/reviews/{rv['id']}", json=review_body(maxMarks=50), headers=leader).status_code == 403
-    assert client.delete(f"/api/reviews/{rv['id']}", headers=leader).status_code == 403
-    r = client.put(f"/api/reviews/{rv['id']}", json=review_body(summary="Updated by leader", requirementChanges=rv["requirementChanges"]), headers=leader)
-    assert r.status_code == 200 and r.json()["summary"] == "Updated by leader"
+    assert client.post("/api/reviews", json=review_body(), headers=coord).status_code == 409  # one per stage
+    r = client.put(f"/api/reviews/{rv['id']}", json=review_body(summary="Updated", requirementChanges=rv["requirementChanges"]), headers=coord)
+    assert r.status_code == 200 and r.json()["summary"] == "Updated"
     assert r.json()["requirementChanges"][0]["id"] == rv["requirementChanges"][0]["id"]  # ids are kept
+    assert client.put("/api/reviews/r3", json=review_body(stage="Review 1"), headers=coord).status_code == 409
+    # Old fields are not accepted as a back door.
+    r = client.put(f"/api/reviews/{rv['id']}", json=review_body(marks=marks(("u1", 5)), comments="x"), headers=coord)
+    assert r.status_code == 200 and r.json()["evaluations"] == []
 
 
-def test_guide_grades_and_others_are_view_only(client, as_user):
-    faculty = as_user("faculty")
-    marks = [{"userId": u, "score": s} for u, s in (("u10", 28), ("u1", 21), ("u2", 22), ("u3", 23), ("u4", 24))]
-    r = client.put("/api/reviews/r3", json=review_body(stage="Review 2", status="Completed", marks=marks, summary="Cleared"), headers=faculty)
+def test_leader_requests_review_and_dates(client, as_user):
+    leader, faculty, coord = as_user("leader"), as_user("faculty"), as_user(COORD)
+    req = {"projectId": "p1", "stage": "Review 3", "date": "2027-03-15", "mode": "Online", "note": "Demo ready."}
+    for who in (faculty, as_user("student"), as_user(PANEL), as_user("other_leader")):
+        assert client.post("/api/reviews/request", json=req, headers=who).status_code in (403, 404)
+    assert client.post("/api/reviews/request", json={**req, "date": "2020-01-01"}, headers=leader).status_code == 422
+    r = client.post("/api/reviews/request", json=req, headers=leader)
+    assert r.status_code == 201, r.text
+    rv = r.json()
+    assert rv["status"] == "Requested" and rv["dateRequest"]["date"] == "2027-03-15" and rv["dateRequest"]["requestedBy"] == "u10"
+    assert rv["panelIds"] == ["u18", "u19"] and rv["mode"] == "Online"
+    for who in (COORD, "faculty"):  # coordinator and the project's guide are told
+        assert client.get("/api/notifications", headers=as_user(who)).json()[0]["title"] == "Review 3 requested"
+    assert client.post("/api/reviews/request", json=req, headers=leader).status_code == 409
+    # No marks while only requested – not even from the coordinator.
+    assert client.put(f"/api/reviews/{rv['id']}/evaluations/coordinator", json={"marks": [], "comments": "x"}, headers=coord).status_code == 409
+    # The guide can't schedule or accept.
+    assert client.post(f"/api/reviews/{rv['id']}/date-request/resolve", json={"accept": True}, headers=faculty).status_code == 403
+    # Coordinator schedules it via the editor: the request closes.
+    r = client.put(f"/api/reviews/{rv['id']}", json=review_body(date="2027-03-16", venue="Hall 3"), headers=coord)
+    assert r.status_code == 200 and r.json()["status"] == "Scheduled" and r.json()["dateRequest"] is None
+    assert client.get("/api/notifications", headers=leader).json()[0]["title"] == "Review 3 scheduled"
+
+    # Leader asks to move a scheduled review; coordinator declines, then accepts a second one.
+    assert client.post("/api/reviews/r3/date-request", json={"date": "2027-01-20", "note": "Exam"}, headers=faculty).status_code == 403
+    r = client.post("/api/reviews/r3/date-request", json={"date": "2027-01-20", "note": "Exam"}, headers=leader)
+    assert r.status_code == 200 and r.json()["dateRequest"]["note"] == "Exam"
+    assert client.get("/api/notifications", headers=faculty).json()[0]["title"] == "New date requested for Review 2"
+    r = client.post("/api/reviews/r3/date-request/resolve", json={"accept": False}, headers=coord)
+    assert r.status_code == 200 and r.json()["dateRequest"] is None and r.json()["date"] != "2027-01-20"
+    assert client.get("/api/notifications", headers=leader).json()[0]["title"] == "Date request declined"
+    assert client.post("/api/reviews/r3/date-request/resolve", json={"accept": True}, headers=coord).status_code == 404
+    client.post("/api/reviews/r3/date-request", json={"date": "2027-01-22"}, headers=leader)
+    r = client.post("/api/reviews/r3/date-request/resolve", json={"accept": True}, headers=coord)
+    assert r.status_code == 200 and r.json()["date"] == "2027-01-22" and r.json()["status"] == "Scheduled"
+    assert client.post("/api/reviews/r1/date-request", json={"date": "2027-01-22"}, headers=leader).status_code == 409  # completed
+
+
+def test_leader_withdraws_only_open_requests(client, as_user):
+    leader = as_user("leader")
+    rv = client.post("/api/reviews/request", json={"projectId": "p1", "stage": "Final Review", "date": "2027-04-01"}, headers=leader).json()
+    assert client.delete("/api/reviews/r3", headers=leader).status_code == 403
+    assert client.delete(f"/api/reviews/{rv['id']}", headers=as_user("student")).status_code == 403
+    assert client.delete(f"/api/reviews/{rv['id']}", headers=leader).status_code == 200
+    assert client.get(f"/api/reviews/{rv['id']}", headers=leader).status_code == 404
+
+
+def test_three_separate_evaluation_sections(client, as_user):
+    panel, panel2, faculty, coord, leader = as_user(PANEL), as_user(PANEL2), as_user("faculty"), as_user(COORD), as_user("leader")
+    # Each panel member writes only their own panel evaluation.
+    r = client.put("/api/reviews/r3/evaluations/panel/u18", json={"marks": marks(("u10", 25), ("u1", 24)), "comments": "Anil"}, headers=panel)
     assert r.status_code == 200, r.text
-    assert sorted(m["score"] for m in r.json()["marks"]) == [21, 22, 23, 24, 28]
-    assert client.get("/api/notifications", headers=as_user("student")).json()[0]["title"] == "Review 2 completed"
-    assert client.put("/api/reviews/r3", json=review_body(stage="Review 2", marks=[{"userId": "u1", "score": 31}]), headers=faculty).status_code == 422
-    assert client.put("/api/reviews/r3", json=review_body(stage="Review 2", marks=[{"userId": "u5", "score": 3}]), headers=faculty).status_code == 422
-    assert client.put("/api/reviews/r3", json=review_body(stage="Review 1"), headers=faculty).status_code == 409
-    # Leader keeps the marks when editing other details.
-    r = client.put("/api/reviews/r3", json=review_body(stage="Review 2", status="Completed", summary="Leader edit"), headers=as_user("leader"))
-    assert r.status_code == 200 and len(r.json()["marks"]) == 5
+    assert section(r.json(), "panel", "u18")["marks"] == marks(("u10", 25), ("u1", 24))
+    assert client.put("/api/reviews/r3/evaluations/panel/u18", json={"comments": "hijack"}, headers=panel2).status_code == 403
+    assert client.put("/api/reviews/r3/evaluations/panel/u19", json={"marks": marks(("u10", 27)), "comments": "Meenakshi"}, headers=panel2).status_code == 200
+    for sec in ("guide", "coordinator"):
+        assert client.put(f"/api/reviews/r3/evaluations/{sec}", json={"comments": "no"}, headers=panel).status_code == 403
+    # The guide writes only the guide section.
+    r = client.put("/api/reviews/r3/evaluations/guide", json={"marks": marks(*((u, 28) for u in TEAM)), "comments": "Guide"}, headers=faculty)
+    assert r.status_code == 200 and section(r.json(), "guide")["evaluatorId"] == "u13"
+    assert client.put("/api/reviews/r3/evaluations/panel/u18", json={"comments": "no"}, headers=faculty).status_code == 403
+    assert client.put("/api/reviews/r3/evaluations/coordinator", json={"comments": "no"}, headers=faculty).status_code == 403
+    # The leader and students can't write any section.
+    for who in (leader, as_user("student")):
+        for path in ("panel/u18", "guide", "coordinator"):
+            assert client.put(f"/api/reviews/r3/evaluations/{path}", json={"comments": "no"}, headers=who).status_code == 403
+    # The coordinator writes their own section and may correct the others.
+    r = client.put("/api/reviews/r3/evaluations/coordinator", json={"marks": marks(("u10", 20)), "comments": "Coord"}, headers=coord)
+    assert r.status_code == 200 and section(r.json(), "coordinator")["evaluatorId"] == "u17"
+    r = client.put("/api/reviews/r3/evaluations/panel/u18", json={"marks": marks(("u10", 26)), "comments": "Anil (corrected)"}, headers=coord)
+    e = section(r.json(), "panel", "u18")
+    assert e["evaluatorId"] == "u18" and e["updatedBy"] == "u17" and e["marks"] == marks(("u10", 26))
+    # Sections stay separate.
+    rv = client.get("/api/reviews/r3", headers=as_user("student")).json()
+    assert {(e["section"], e["evaluatorId"]) for e in rv["evaluations"]} == {("panel", "u18"), ("panel", "u19"), ("guide", "u13"), ("coordinator", "u17")}
+    assert section(rv, "guide")["marks"][0]["score"] == 28 and section(rv, "panel", "u19")["comments"] == "Meenakshi"
+    # Validation.
+    assert client.put("/api/reviews/r3/evaluations/guide", json={"marks": marks(("u1", 31))}, headers=faculty).status_code == 422
+    assert client.put("/api/reviews/r3/evaluations/guide", json={"marks": marks(("u5", 3))}, headers=faculty).status_code == 422
+    assert client.put("/api/reviews/r3/evaluations/panel", json={}, headers=coord).status_code in (404, 405, 422)
+    assert client.put("/api/reviews/r3/evaluations/panel/u1", json={}, headers=coord).status_code == 422  # not on the panel
+    assert client.put("/api/reviews/r3/evaluations/bogus", json={}, headers=coord).status_code == 422
+    # Maximum marks can't drop below marks already given.
+    assert client.put("/api/reviews/r3", json=review_body(stage="Review 2", maxMarks=20), headers=coord).status_code == 422
+    # Other projects stay hidden.
+    assert client.put("/api/reviews/r8/evaluations/guide", json={"comments": "x"}, headers=faculty).status_code == 404
+    assert client.put("/api/reviews/r8/evaluations/guide", json={"marks": marks(("u8", 40))}, headers=as_user("other_faculty")).status_code == 200
+    assert client.delete("/api/reviews/r8", headers=coord).status_code == 200
+    assert client.get("/api/reviews/r8", headers=coord).status_code == 404
 
-    for who in ("student", PANEL):
-        h = as_user(who)
-        assert client.get("/api/reviews/r3", headers=h).status_code == 200
-        assert client.put("/api/reviews/r3", json=review_body(stage="Review 2"), headers=h).status_code == 403
-        assert client.post("/api/reviews/r2/requirements/rc3/toggle", headers=h).status_code == 403
-    assert client.get("/api/reviews/r3", headers=as_user("other_faculty")).status_code == 404
-    assert client.put("/api/reviews/r8", json=review_body(projectId="p4", stage="Final Review"), headers=faculty).status_code == 404
-    # The other team's guide grades their own review; coordinator can delete any.
-    assert client.put("/api/reviews/r8", json=review_body(stage="Final Review", maxMarks=50, marks=[{"userId": "u8", "score": 40}]), headers=as_user("other_faculty")).status_code == 200
-    assert client.delete("/api/reviews/r8", headers=as_user(COORD)).status_code == 200
-    assert client.get("/api/reviews/r8", headers=as_user(COORD)).status_code == 404
+
+def test_sample_reviews_have_three_sections(client, as_user):
+    rv = client.get("/api/reviews/r1", headers=as_user("student")).json()
+    assert {e["section"] for e in rv["evaluations"]} == {"panel", "guide", "coordinator"}
+    assert len([e for e in rv["evaluations"] if e["section"] == "panel"]) == 2
+    r9 = client.get("/api/reviews/r9", headers=as_user(COORD)).json()
+    assert r9["status"] == "Requested" and r9["dateRequest"]["requestedBy"] == "u11"
 
 
 def test_requirement_toggle_and_attachments(client, as_user):
@@ -134,6 +221,8 @@ def test_requirement_toggle_and_attachments(client, as_user):
     assert client.post("/api/reviews/r2/attachments", data={"kind": "Report"}, files=files, headers=student).status_code == 403
     assert client.post("/api/reviews/r2/attachments", data={"kind": "Bogus"}, files={"file": ("x.pdf", io.BytesIO(b"%PDF"), "application/pdf")}, headers=leader).status_code == 422
     assert client.post("/api/reviews/r2/attachments", data={"kind": "Other"}, files={"file": ("x.exe", io.BytesIO(b"MZ"), "application/octet-stream")}, headers=leader).status_code == 415
+    assert client.delete(f"/api/reviews/r2/attachments/{att['id']}", headers=as_user("faculty")).status_code == 403
+    assert client.post("/api/reviews/r2/attachments", data={"kind": "Report"}, files={"file": ("y.pdf", io.BytesIO(b"%PDF"), "application/pdf")}, headers=as_user("faculty")).status_code == 403
     r = client.delete(f"/api/reviews/r2/attachments/{att['id']}", headers=leader)
     assert r.status_code == 200 and all(a["id"] != att["id"] for a in r.json()["attachments"])
     assert client.get(f"/api/reviews/r2/attachments/{att['id']}", headers=leader).status_code == 404

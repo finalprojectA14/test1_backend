@@ -138,7 +138,7 @@ def test_blob_missing_file_and_failures(client, as_user, blob):
 
 
 def test_review_attachments_in_blob_store(client, as_user, blob):
-    faculty = as_user("faculty")
+    faculty, coord = as_user("leader"), as_user("coordinator@tasknest.edu")
     r = client.post("/api/reviews/r2/attachments", data={"kind": "Presentation"}, files=_pdf("slides.pdf"), headers=faculty)
     assert r.status_code == 201, r.text
     att = r.json()["attachments"][-1]
@@ -146,7 +146,7 @@ def test_review_attachments_in_blob_store(client, as_user, blob):
     f = client.get(f"/api/reviews/r2/attachments/{att['id']}", headers=faculty)
     assert f.status_code == 200 and f.content == b"%PDF-1.4 blob" and f.headers["content-disposition"] == 'inline; filename="slides.pdf"'
     # Deleting the review removes its whole blob folder.
-    assert client.delete("/api/reviews/r2", headers=faculty).status_code == 200
+    assert client.delete("/api/reviews/r2", headers=coord).status_code == 200
     assert blob.objects == {}
 
 

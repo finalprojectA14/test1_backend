@@ -2469,7 +2469,55 @@
           ]
         },
         {
-          "name": "Leader adds Review 0",
+          "name": "Leader requests Review 0",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{leaderToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reviews/request",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reviews",
+                "request"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"projectId\": \"{{projectId}}\",\n  \"stage\": \"Review 0\",\n  \"date\": \"{{futureDate}}\",\n  \"mode\": \"Offline\",\n  \"note\": \"Prototype ready by then.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json(); pm.collectionVariables.set('reviewId', r.id);",
+                  "pm.test('requested', () => { pm.expect(r.status).to.eql('Requested'); pm.expect(r.dateRequest.date).to.be.a('string'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Leader cannot schedule reviews (403)",
           "request": {
             "method": "POST",
             "header": [
@@ -2493,54 +2541,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"projectId\": \"{{projectId}}\",\n  \"stage\": \"Review 0\",\n  \"status\": \"Scheduled\",\n  \"date\": \"{{futureDate}}\",\n  \"mode\": \"Offline\",\n  \"venue\": \"Seminar Hall 1\",\n  \"panelIds\": [\n    \"u18\"\n  ],\n  \"externalPanel\": [],\n  \"maxMarks\": 10,\n  \"comments\": \"\",\n  \"summary\": \"\",\n  \"requirementChanges\": [\n    {\n      \"text\": \"Add an ER diagram to the report\",\n      \"done\": false\n    }\n  ]\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 201', () => pm.response.to.have.status(201));",
-                  "const r = pm.response.json(); pm.collectionVariables.set('reviewId', r.id); pm.collectionVariables.set('requirementId', r.requirementChanges[0].id);"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Leader cannot enter marks (403)",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{leaderToken}}"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/reviews/{{reviewId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "reviews",
-                "{{reviewId}}"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"stage\": \"Review 0\",\n  \"date\": \"{{futureDate}}\",\n  \"maxMarks\": 10,\n  \"marks\": [\n    {\n      \"userId\": \"u1\",\n      \"score\": 8\n    }\n  ]\n}",
+              "raw": "{\n  \"projectId\": \"{{projectId}}\",\n  \"stage\": \"Review 1\",\n  \"date\": \"{{futureDate}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2561,7 +2562,55 @@
           ]
         },
         {
-          "name": "Guide records marks & summary",
+          "name": "Guide cannot accept the date (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{facultyToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reviews/{{reviewId}}/date-request/resolve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reviews",
+                "{{reviewId}}",
+                "date-request",
+                "resolve"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accept\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Coordinator schedules Review 0",
           "request": {
             "method": "PUT",
             "header": [
@@ -2571,7 +2620,7 @@
               },
               {
                 "key": "Authorization",
-                "value": "Bearer {{facultyToken}}"
+                "value": "Bearer {{coordinatorToken}}"
               }
             ],
             "url": {
@@ -2586,7 +2635,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"stage\": \"Review 0\",\n  \"status\": \"Completed\",\n  \"date\": \"{{futureDate}}\",\n  \"mode\": \"Offline\",\n  \"venue\": \"Seminar Hall 1\",\n  \"panelIds\": [\n    \"u18\"\n  ],\n  \"maxMarks\": 10,\n  \"marks\": [\n    {\n      \"userId\": \"u1\",\n      \"score\": 8\n    },\n    {\n      \"userId\": \"u10\",\n      \"score\": 9\n    }\n  ],\n  \"comments\": \"Clear problem statement.\",\n  \"summary\": \"Approved.\",\n  \"requirementChanges\": [\n    {\n      \"id\": \"{{requirementId}}\",\n      \"text\": \"Add an ER diagram to the report\",\n      \"done\": false\n    }\n  ]\n}",
+              "raw": "{\n  \"stage\": \"Review 0\",\n  \"status\": \"Scheduled\",\n  \"date\": \"{{futureDate}}\",\n  \"mode\": \"Offline\",\n  \"venue\": \"Seminar Hall 1\",\n  \"panelIds\": [\n    \"u18\"\n  ],\n  \"externalPanel\": [],\n  \"maxMarks\": 10,\n  \"summary\": \"\",\n  \"requirementChanges\": [\n    {\n      \"text\": \"Add an ER diagram to the report\",\n      \"done\": false\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2601,7 +2650,251 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status 200', () => pm.response.to.have.status(200));",
-                  "pm.test('2 marks', () => pm.expect(pm.response.json().marks.length).to.eql(2));"
+                  "const r = pm.response.json(); pm.collectionVariables.set('requirementId', r.requirementChanges[0].id);",
+                  "pm.test('scheduled', () => { pm.expect(r.status).to.eql('Scheduled'); pm.expect(r.dateRequest).to.eql(null); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Leader cannot enter marks (403)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{leaderToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reviews/{{reviewId}}/evaluations/guide",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reviews",
+                "{{reviewId}}",
+                "evaluations",
+                "guide"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"marks\": [\n    {\n      \"userId\": \"u1\",\n      \"score\": 8\n    }\n  ],\n  \"comments\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Guide enters the guide review",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{facultyToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reviews/{{reviewId}}/evaluations/guide",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reviews",
+                "{{reviewId}}",
+                "evaluations",
+                "guide"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"marks\": [\n    {\n      \"userId\": \"u1\",\n      \"score\": 8\n    },\n    {\n      \"userId\": \"u10\",\n      \"score\": 9\n    }\n  ],\n  \"comments\": \"Clear problem statement.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('guide section has 2 marks', () => pm.expect(pm.response.json().evaluations.find(e => e.section === 'guide').marks.length).to.eql(2));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Panel member enters their own review",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{panelToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reviews/{{reviewId}}/evaluations/panel/u18",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reviews",
+                "{{reviewId}}",
+                "evaluations",
+                "panel",
+                "u18"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"marks\": [\n    {\n      \"userId\": \"u1\",\n      \"score\": 7\n    }\n  ],\n  \"comments\": \"Good start.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('kept separate', () => pm.expect(pm.response.json().evaluations.length).to.eql(2));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Panel cannot change the guide review (403)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{panelToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reviews/{{reviewId}}/evaluations/guide",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reviews",
+                "{{reviewId}}",
+                "evaluations",
+                "guide"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"marks\": [],\n  \"comments\": \"x\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Coordinator enters the coordinator review",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{coordinatorToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reviews/{{reviewId}}/evaluations/coordinator",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reviews",
+                "{{reviewId}}",
+                "evaluations",
+                "coordinator"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"marks\": [\n    {\n      \"userId\": \"u1\",\n      \"score\": 9\n    }\n  ],\n  \"comments\": \"Approved.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
                 ]
               }
             }

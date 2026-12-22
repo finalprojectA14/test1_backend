@@ -149,14 +149,38 @@ def ensure_faculty(db: Session, user_id: str | None) -> User:
     return faculty
 
 
-def can_edit_review(user: User, team: Team, project: Project) -> bool:
-    """Create reviews and edit details, comments, requirement changes, files and summary."""
-    return user.role == "coordinator" or is_guide(user, project) or is_team_leader(user, team)
+def can_request_review(user: User, team: Team) -> bool:
+    """Ask the coordinator for a review or a new review date: the team leader."""
+    return is_team_leader(user, team)
 
 
-def can_grade_review(user: User, project: Project) -> bool:
-    """Enter marks, change maximum marks and delete reviews."""
-    return user.role == "coordinator" or is_guide(user, project)
+def can_schedule_review(user: User) -> bool:
+    """Schedule reviews, edit their details (date, panel, maximum marks, changes, summary), accept dates, delete."""
+    return user.role == "coordinator"
+
+
+def can_upload_review_file(user: User, team: Team) -> bool:
+    """Add files to a review: the team leader and the coordinator."""
+    return user.role == "coordinator" or is_team_leader(user, team)
+
+
+def can_toggle_requirement(user: User, team: Team) -> bool:
+    """Tick off requirement changes: the team leader and the coordinator."""
+    return user.role == "coordinator" or is_team_leader(user, team)
+
+
+def can_edit_evaluation(user: User, review, project: Project, section: str, panel_member_id: str | None) -> bool:
+    """Each section is kept separate: a panel member edits only their own panel evaluation, the project's
+    guide only the guide section, the coordinator the coordinator section – and may correct any section."""
+    if review.status == "Requested":
+        return False
+    if user.role == "coordinator":
+        return True
+    if section == "panel":
+        return panel_member_id == user.id and user.id in (review.panel_ids or [])
+    if section == "guide":
+        return is_guide(user, project)
+    return False
 
 
 def can_see_suggestion(user: User, s: Suggestion, team: Team | None, project: Project | None) -> bool:

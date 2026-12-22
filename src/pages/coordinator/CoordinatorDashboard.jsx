@@ -21,6 +21,7 @@ export default function CoordinatorDashboard() {
   const unassigned = teams.filter((t) => !(t.panelIds || []).length);
   const scheduled = reviews.filter((r) => r.status === 'Scheduled');
   const completed = reviews.filter((r) => r.status === 'Completed');
+  const dateRequests = reviews.filter((r) => r.dateRequest);
   const panelCount = users.filter((u) => u.role === 'panel').length;
   const guideCount = users.filter((u) => u.role === 'faculty').length;
 
@@ -29,7 +30,7 @@ export default function CoordinatorDashboard() {
       <section className="tn-hero mb-4">
         <div className="flex-grow-1" style={{ position: 'relative', zIndex: 1 }}>
           <h1>{greeting()}, {user.name}</h1>
-          <p>You coordinate {teams.length} teams and {activeProjects.length} active projects. {scheduled.length ? `${scheduled.length} review ${scheduled.length === 1 ? 'meeting is' : 'meetings are'} scheduled.` : 'No review meetings are scheduled.'}{unassigned.length ? ` ${unassigned.length} ${unassigned.length === 1 ? 'team has' : 'teams have'} no review panel yet.` : ''}</p>
+          <p>You coordinate {teams.length} teams and {activeProjects.length} active projects. {scheduled.length ? `${scheduled.length} review ${scheduled.length === 1 ? 'meeting is' : 'meetings are'} scheduled.` : 'No review meetings are scheduled.'}{dateRequests.length ? ` ${dateRequests.length} review date ${dateRequests.length === 1 ? 'request is' : 'requests are'} waiting for you.` : ''}{unassigned.length ? ` ${unassigned.length} ${unassigned.length === 1 ? 'team has' : 'teams have'} no review panel yet.` : ''}</p>
           <div className="tn-hero-meta">
             <div><strong>{completed.length}</strong>reviews completed</div>
             <div><strong>{scheduled.length}</strong>scheduled</div>
@@ -39,6 +40,7 @@ export default function CoordinatorDashboard() {
           <div className="d-flex gap-2 mt-3 flex-wrap">
             <Link to="/coordinator/teams" className="btn btn-light btn-sm"><i className="bi bi-diagram-3" /> Assign guides & panels</Link>
             <Link to="/coordinator/reviews/new" className="btn btn-light btn-sm"><i className="bi bi-calendar-plus" /> Schedule a review</Link>
+            {dateRequests.length > 0 && <Link to="/coordinator/reviews" className="btn btn-light btn-sm"><i className="bi bi-calendar-heart" /> Date requests ({dateRequests.length})</Link>}
           </div>
         </div>
       </section>

@@ -3,7 +3,7 @@
  * Data lives in localStorage under STORAGE_KEYS.DB and is seeded from data/mockData.js.
  * A real backend replaces this module entirely – nothing in the UI imports it directly.
  */
-import { buildSeed, buildV2Additions, SEED_VERSION } from '../data/mockData';
+import { buildSeed, buildV2Additions, buildV4Reviews, SEED_VERSION } from '../data/mockData';
 import { storage } from '../utils/storage';
 import { STORAGE_KEYS } from '../utils/constants';
 import { uid } from '../utils/helpers';
@@ -33,6 +33,24 @@ const ensure = () => {
       // Version 3: every project gets its own guide, starting with its team's guide.
       const teamGuide = Object.fromEntries(db.teams.map((t) => [t.id, t.facultyId]));
       db.projects.forEach((p) => { if (!p.guideId) p.guideId = teamGuide[p.teamId] || null; });
+    }
+    if (db.version < 4) {
+      // Version 4: marks and comments move into separate panel / guide / coordinator sections.
+      // Sample reviews take the new sample sections; reviews added in the browser keep their
+      // marks and comments in the coordinator section (the coordinator can correct them).
+      const seed = buildV4Reviews();
+      const seedById = Object.fromEntries(seed.map((r) => [r.id, r]));
+      db.reviews = (db.reviews || []).map((r) => {
+        if (Array.isArray(r.evaluations)) return r;
+        const { marks = [], comments = '', ...rest } = r;
+        const evaluations = seedById[r.id]
+          ? seedById[r.id].evaluations
+          : (marks.length || comments) ? [{ id: uid('ev'), section: 'coordinator', evaluatorId: null, marks, comments, updatedBy: r.createdBy, updatedAt: r.updatedAt }] : [];
+        return { ...rest, evaluations, dateRequest: null };
+      });
+      const projectIds = new Set(db.projects.map((p) => p.id));
+      seed.filter((r) => r.status === 'Requested' && projectIds.has(r.projectId)
+        && !db.reviews.some((x) => x.projectId === r.projectId && x.stage === r.stage)).forEach((r) => db.reviews.push(r));
     }
     db.version = SEED_VERSION;
     storage.set(STORAGE_KEYS.DB, db);

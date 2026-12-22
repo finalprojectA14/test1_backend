@@ -80,10 +80,10 @@ def test_guide_rights_follow_the_project(client, as_user):
     assert client.patch(f"/api/tasks/k5/evidence/{ev['id']}/review", json=approve, headers=suresh).status_code == 200
     assert client.put("/api/projects/p1", json={"facultyRemarks": "Old guide"}, headers=kavitha).status_code == 404
     assert client.put("/api/projects/p1", json={"facultyRemarks": "New guide"}, headers=suresh).json()["facultyRemarks"] == "New guide"
-    marks = [{"userId": u, "score": 20} for u in ("u10", "u1", "u2", "u3", "u4")]
-    review = {"projectId": "p1", "stage": "Review 2", "status": "Completed", "date": "2027-02-10", "mode": "Offline", "venue": "",
-              "panelIds": [], "externalPanel": [], "maxMarks": 30, "comments": "", "summary": "Done", "requirementChanges": [], "marks": marks}
-    assert client.put("/api/reviews/r3", json=review, headers=suresh).status_code == 200
+    marks = {"marks": [{"userId": u, "score": 20} for u in ("u10", "u1", "u2", "u3", "u4")], "comments": "New guide"}
+    assert client.put("/api/reviews/r3/evaluations/guide", json=marks, headers=kavitha).status_code == 404
+    r = client.put("/api/reviews/r3/evaluations/guide", json=marks, headers=suresh)
+    assert r.status_code == 200 and next(e for e in r.json()["evaluations"] if e["section"] == "guide")["evaluatorId"] == "u14"
     # The report names the project's guide.
     assert client.get("/api/reports/projects/p1/summary", headers=suresh).json()["facultyName"] == "Prof. Suresh Menon"
     # New evidence notifies the new guide.

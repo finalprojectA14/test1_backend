@@ -211,7 +211,11 @@ class PasswordResetToken(Base):
 
 
 class Review(Base):
-    """A project review meeting: Review 0 … Final Review (one per stage per project)."""
+    """A project review meeting: Review 0 … Final Review (one per stage per project).
+
+    status 'Requested' = asked for by the team leader, not yet scheduled by the coordinator.
+    date_request_* = an open date request from the team leader (cleared when the coordinator decides).
+    """
 
     __tablename__ = "reviews"
     __table_args__ = (UniqueConstraint("project_id", "stage", name="uq_reviews_project_stage"),)
@@ -225,24 +229,42 @@ class Review(Base):
     venue: Mapped[str] = mapped_column(String(120), default="")
     panel_ids: Mapped[list] = mapped_column(JSON, default=list)  # user ids of panel members present
     external_panel: Mapped[list] = mapped_column(JSON, default=list)  # names of examiners without an account
-    max_marks: Mapped[float] = mapped_column(Float, default=10)
-    comments: Mapped[str] = mapped_column(Text, default="")
+    max_marks: Mapped[float] = mapped_column(Float, default=10)  # per section
     summary: Mapped[str] = mapped_column(Text, default="")
+    date_request_date: Mapped[date | None] = mapped_column(Date)
+    date_request_note: Mapped[str] = mapped_column(String(500), default="")
+    date_request_by: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    date_request_at: Mapped[datetime | None] = mapped_column(Timestamp)
     created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(Timestamp, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(Timestamp, default=utcnow)
 
-    marks: Mapped[list["ReviewMark"]] = relationship(cascade="all, delete-orphan")
+    evaluations: Mapped[list["ReviewEvaluation"]] = relationship(cascade="all, delete-orphan", order_by="ReviewEvaluation.id")
     requirement_changes: Mapped[list["ReviewRequirement"]] = relationship(cascade="all, delete-orphan", order_by="ReviewRequirement.position")
     attachments: Mapped[list["ReviewAttachment"]] = relationship(cascade="all, delete-orphan", order_by="ReviewAttachment.uploaded_at")
 
 
-class ReviewMark(Base):
-    __tablename__ = "review_marks"
+class ReviewEvaluation(Base):
+    """One section of a review, with its own marks and comments.
 
-    review_id: Mapped[str] = mapped_column(ForeignKey("reviews.id", ondelete="CASCADE"), primary_key=True)
-    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
-    score: Mapped[float] = mapped_column(Float)
+    section 'panel' – one row per panel member (slot = that member's user id)
+    section 'guide' – the project's guide (slot = 'guide')
+    section 'coordinator' – the project coordinator (slot = 'coordinator')
+    Only the owner, or the coordinator to correct it, may change a row.
+    """
+
+    __tablename__ = "review_evaluations"
+    __table_args__ = (UniqueConstraint("review_id", "slot", name="uq_review_evaluations_slot"),)
+
+    id: Mapped[str] = mapped_column(ID, primary_key=True, default=lambda: new_id("ev"))
+    review_id: Mapped[str] = mapped_column(ForeignKey("reviews.id", ondelete="CASCADE"), index=True)
+    section: Mapped[str] = mapped_column(String(20))
+    slot: Mapped[str] = mapped_column(String(40))
+    evaluator_id: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    marks: Mapped[list] = mapped_column(JSON, default=list)  # [{"userId": ..., "score": ...}]
+    comments: Mapped[str] = mapped_column(Text, default="")
+    updated_by: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    updated_at: Mapped[datetime] = mapped_column(Timestamp, default=utcnow)
 
 
 class ReviewRequirement(Base):
@@ -290,7 +312,7 @@ class Suggestion(Base):
 
 
 REVIEW_LOAD_OPTIONS = (
-    selectinload(Review.marks),
+    selectinload(Review.evaluations),
     selectinload(Review.requirement_changes),
     selectinload(Review.attachments),
 )

@@ -508,6 +508,7 @@ a.tn-stage:hover { border-color: #aebbf0; background: var(--tn-primary-soft); te
 .tn-stage.done .tn-stage-name i { color: var(--tn-done); }
 .tn-stage.scheduled { border-color: #b8d3f5; background: var(--tn-progress-bg); }
 .tn-stage.scheduled .tn-stage-name i { color: var(--tn-progress); }
+.tn-eval + .tn-eval { border-top: 1px solid var(--tn-line); }
 .tn-stage.empty { border-style: dashed; color: var(--tn-faint); background: var(--tn-surface-2); }
 .tn-req { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.5rem 0.7rem; border: 1px solid var(--tn-line); border-radius: 10px; margin-bottom: 0.45rem; font-size: 0.875rem; }
 .tn-req.done .tn-req-text { text-decoration: line-through; color: var(--tn-faint); }

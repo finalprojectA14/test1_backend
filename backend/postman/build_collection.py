@@ -126,18 +126,31 @@ folders = [
         req("Coordinator assigns guide & panel", "PUT", "/teams/t1/staff", token="coordinatorToken", body={"facultyId": "u13", "panelIds": ["u18", "u19"]},
             tests=[status(200), "pm.test('panel saved', () => pm.expect(pm.response.json().panelIds).to.eql(['u18', 'u19']));"]),
         req("Faculty cannot assign panels (403)", "PUT", "/teams/t1/staff", token="facultyToken", body={"facultyId": "u13", "panelIds": []}, tests=[status(403)]),
-        req("Leader adds Review 0", "POST", "/reviews", token="leaderToken", body={
-            "projectId": "{{projectId}}", "stage": "Review 0", "status": "Scheduled", "date": FUTURE, "mode": "Offline", "venue": "Seminar Hall 1",
-            "panelIds": ["u18"], "externalPanel": [], "maxMarks": 10, "comments": "", "summary": "",
+        req("Leader requests Review 0", "POST", "/reviews/request", token="leaderToken", body={
+            "projectId": "{{projectId}}", "stage": "Review 0", "date": FUTURE, "mode": "Offline", "note": "Prototype ready by then."},
+            tests=[status(201), "const r = pm.response.json(); " + save("reviewId", "r.id"),
+                   "pm.test('requested', () => { pm.expect(r.status).to.eql('Requested'); pm.expect(r.dateRequest.date).to.be.a('string'); });"]),
+        req("Leader cannot schedule reviews (403)", "POST", "/reviews", token="leaderToken", body={
+            "projectId": "{{projectId}}", "stage": "Review 1", "date": FUTURE}, tests=[status(403)]),
+        req("Guide cannot accept the date (403)", "POST", "/reviews/{{reviewId}}/date-request/resolve", token="facultyToken", body={"accept": True}, tests=[status(403)]),
+        req("Coordinator schedules Review 0", "PUT", "/reviews/{{reviewId}}", token="coordinatorToken", body={
+            "stage": "Review 0", "status": "Scheduled", "date": FUTURE, "mode": "Offline", "venue": "Seminar Hall 1",
+            "panelIds": ["u18"], "externalPanel": [], "maxMarks": 10, "summary": "",
             "requirementChanges": [{"text": "Add an ER diagram to the report", "done": False}]},
-            tests=[status(201), "const r = pm.response.json(); " + save("reviewId", "r.id") + " " + save("requirementId", "r.requirementChanges[0].id")]),
-        req("Leader cannot enter marks (403)", "PUT", "/reviews/{{reviewId}}", token="leaderToken", body={
-            "stage": "Review 0", "date": FUTURE, "maxMarks": 10, "marks": [{"userId": "u1", "score": 8}]}, tests=[status(403)]),
-        req("Guide records marks & summary", "PUT", "/reviews/{{reviewId}}", token="facultyToken", body={
-            "stage": "Review 0", "status": "Completed", "date": FUTURE, "mode": "Offline", "venue": "Seminar Hall 1", "panelIds": ["u18"],
-            "maxMarks": 10, "marks": [{"userId": "u1", "score": 8}, {"userId": "u10", "score": 9}], "comments": "Clear problem statement.",
-            "summary": "Approved.", "requirementChanges": [{"id": "{{requirementId}}", "text": "Add an ER diagram to the report", "done": False}]},
-            tests=[status(200), "pm.test('2 marks', () => pm.expect(pm.response.json().marks.length).to.eql(2));"]),
+            tests=[status(200), "const r = pm.response.json(); " + save("requirementId", "r.requirementChanges[0].id"),
+                   "pm.test('scheduled', () => { pm.expect(r.status).to.eql('Scheduled'); pm.expect(r.dateRequest).to.eql(null); });"]),
+        req("Leader cannot enter marks (403)", "PUT", "/reviews/{{reviewId}}/evaluations/guide", token="leaderToken",
+            body={"marks": [{"userId": "u1", "score": 8}], "comments": ""}, tests=[status(403)]),
+        req("Guide enters the guide review", "PUT", "/reviews/{{reviewId}}/evaluations/guide", token="facultyToken",
+            body={"marks": [{"userId": "u1", "score": 8}, {"userId": "u10", "score": 9}], "comments": "Clear problem statement."},
+            tests=[status(200), "pm.test('guide section has 2 marks', () => pm.expect(pm.response.json().evaluations.find(e => e.section === 'guide').marks.length).to.eql(2));"]),
+        req("Panel member enters their own review", "PUT", "/reviews/{{reviewId}}/evaluations/panel/u18", token="panelToken",
+            body={"marks": [{"userId": "u1", "score": 7}], "comments": "Good start."},
+            tests=[status(200), "pm.test('kept separate', () => pm.expect(pm.response.json().evaluations.length).to.eql(2));"]),
+        req("Panel cannot change the guide review (403)", "PUT", "/reviews/{{reviewId}}/evaluations/guide", token="panelToken",
+            body={"marks": [], "comments": "x"}, tests=[status(403)]),
+        req("Coordinator enters the coordinator review", "PUT", "/reviews/{{reviewId}}/evaluations/coordinator", token="coordinatorToken",
+            body={"marks": [{"userId": "u1", "score": 9}], "comments": "Approved."}, tests=[status(200)]),
         req("Leader ticks requirement change", "POST", "/reviews/{{reviewId}}/requirements/{{requirementId}}/toggle", token="leaderToken",
             tests=[status(200), "pm.test('done', () => pm.expect(pm.response.json().requirementChanges[0].done).to.eql(true));"]),
         req("Leader attaches a file", "POST", "/reviews/{{reviewId}}/attachments", token="leaderToken", form=[

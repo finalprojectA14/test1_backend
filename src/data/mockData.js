@@ -325,13 +325,23 @@ const att = (id, name, size, uploadedBy, daysAgo, kind = 'Presentation') => ({
   kind, uploadedBy, uploadedAt: dateTimeFromNow(-daysAgo), stored: false,
 });
 const marks = (pairs) => pairs.map(([userId, score]) => ({ userId, score }));
+/** One evaluation section entry: panel (one per panel member), guide or coordinator – each with its own marks and comments. */
+const ev = (section, evaluatorId, pairs, comments, daysAgo) => ({
+  id: `ev-${section}-${evaluatorId}-${daysAgo}`, section, evaluatorId, marks: marks(pairs), comments, updatedBy: evaluatorId, updatedAt: dateTimeFromNow(-daysAgo),
+});
+const shift = (pairs, d, max) => pairs.map(([u, n]) => [u, Math.max(0, Math.min(max, n + d))]);
 
 const reviewSeed = [
   {
     id: 'r1', projectId: 'p1', stage: 'Review 0', status: 'Completed', date: daysFromNow(-55), mode: 'Offline', venue: 'Seminar Hall 2',
     panelIds: ['u18', 'u19'], externalPanel: [], maxMarks: 10,
-    marks: marks([['u10', 9], ['u1', 8], ['u2', 8], ['u3', 7], ['u4', 7]]),
-    comments: 'Problem statement is clear and relevant to the campus. Literature survey needs two more recent papers on indoor positioning.',
+    evaluations: [
+      ev('panel', 'u18', [['u10', 9], ['u1', 8], ['u2', 8], ['u3', 7], ['u4', 7]], 'Problem statement is clear and relevant to the campus. Literature survey needs two more recent papers on indoor positioning.', 55),
+      ev('panel', 'u19', shift([['u10', 9], ['u1', 8], ['u2', 8], ['u3', 7], ['u4', 7]], -1, 10), 'Agree with the panel. Presentation was clear; answers on testing were weak.', 55),
+      ev('guide', 'u13', shift([['u10', 9], ['u1', 8], ['u2', 8], ['u3', 7], ['u4', 7]], 1, 10), 'Clear motivation and a realistic plan. Keep the scope to the two main buildings first.', 55),
+      ev('coordinator', 'u17', [['u10', 9], ['u1', 8], ['u2', 8], ['u3', 7], ['u4', 7]], 'Approved for the next stage. Literature survey to be extended before Review 1.', 55),
+    ],
+    dateRequest: null,
     requirementChanges: [
       { id: 'rc1', text: 'Add at least two recent papers (2023+) on indoor positioning to the survey', done: true },
       { id: 'rc2', text: 'Include wheelchair-accessible routes as a core objective, not an extension', done: true },
@@ -343,8 +353,13 @@ const reviewSeed = [
   {
     id: 'r2', projectId: 'p1', stage: 'Review 1', status: 'Completed', date: daysFromNow(-21), mode: 'Offline', venue: 'Seminar Hall 2',
     panelIds: ['u18', 'u19'], externalPanel: ['Mr. Sanjay Rao (Industry, MapTech)'], maxMarks: 20,
-    marks: marks([['u10', 17], ['u1', 16], ['u2', 15], ['u3', 14], ['u4', 13]]),
-    comments: 'Good design documents and a working map prototype. Route-finding is not demonstrated yet. Backend API contracts should be documented.',
+    evaluations: [
+      ev('panel', 'u18', [['u10', 17], ['u1', 16], ['u2', 15], ['u3', 14], ['u4', 13]], 'Good design documents and a working map prototype. Route-finding is not demonstrated yet. Backend API contracts should be documented.', 21),
+      ev('panel', 'u19', shift([['u10', 17], ['u1', 16], ['u2', 15], ['u3', 14], ['u4', 13]], -1, 20), 'Agree with the panel. Presentation was clear; answers on testing were weak.', 21),
+      ev('guide', 'u13', shift([['u10', 17], ['u1', 16], ['u2', 15], ['u3', 14], ['u4', 13]], 1, 20), 'Steady progress since Review 0. The team should demo route-finding next, not slides.', 21),
+      ev('coordinator', 'u17', [['u10', 17], ['u1', 16], ['u2', 15], ['u3', 14], ['u4', 13]], 'Design documents are on time. API documentation is pending.', 21),
+    ],
+    dateRequest: null,
     requirementChanges: [
       { id: 'rc3', text: 'Document the REST API contracts (OpenAPI) before Review 2', done: false },
       { id: 'rc4', text: 'Demonstrate indoor route-finding between at least two buildings', done: false },
@@ -356,14 +371,18 @@ const reviewSeed = [
   },
   {
     id: 'r3', projectId: 'p1', stage: 'Review 2', status: 'Scheduled', date: daysFromNow(9), mode: 'Offline', venue: 'Seminar Hall 2',
-    panelIds: ['u18', 'u19'], externalPanel: [], maxMarks: 30, marks: [], comments: '', requirementChanges: [], attachments: [], summary: '',
+    panelIds: ['u18', 'u19'], externalPanel: [], maxMarks: 30, evaluations: [], dateRequest: null, requirementChanges: [], attachments: [], summary: '',
     createdBy: 'u10', createdAt: dateTimeFromNow(-4), updatedAt: dateTimeFromNow(-4),
   },
   {
     id: 'r4', projectId: 'p2', stage: 'Review 0', status: 'Completed', date: daysFromNow(-40), mode: 'Online', venue: 'Google Meet',
     panelIds: ['u18'], externalPanel: [], maxMarks: 10,
-    marks: marks([['u11', 8], ['u5', 9], ['u6', 7], ['u7', 7]]),
-    comments: 'Scope is broad. Bias evaluation is a strong differentiator – keep it.',
+    evaluations: [
+      ev('panel', 'u18', [['u11', 8], ['u5', 9], ['u6', 7], ['u7', 7]], 'Scope is broad. Bias evaluation is a strong differentiator – keep it.', 40),
+      ev('guide', 'u13', shift([['u11', 8], ['u5', 9], ['u6', 7], ['u7', 7]], 1, 10), 'Good proposal. The fairness metric needs a clear definition.', 40),
+      ev('coordinator', 'u17', [['u11', 8], ['u5', 9], ['u6', 7], ['u7', 7]], 'Approved with the reduced scope suggested by the panel.', 40),
+    ],
+    dateRequest: null,
     requirementChanges: [{ id: 'rc6', text: 'Limit the first release to software-engineering job descriptions', done: true }],
     attachments: [att('ra5', 'review0-proposal.pdf', 412000, 'u11', 41, 'Abstract')],
     summary: 'Approved with reduced scope. Fairness evaluation to remain in the plan.',
@@ -371,14 +390,18 @@ const reviewSeed = [
   },
   {
     id: 'r5', projectId: 'p2', stage: 'Review 1', status: 'Scheduled', date: daysFromNow(5), mode: 'Online', venue: 'Google Meet',
-    panelIds: ['u18'], externalPanel: [], maxMarks: 20, marks: [], comments: '', requirementChanges: [], attachments: [], summary: '',
+    panelIds: ['u18'], externalPanel: [], maxMarks: 20, evaluations: [], dateRequest: null, requirementChanges: [], attachments: [], summary: '',
     createdBy: 'u13', createdAt: dateTimeFromNow(-6), updatedAt: dateTimeFromNow(-6),
   },
   {
     id: 'r6', projectId: 'p4', stage: 'Review 0', status: 'Completed', date: daysFromNow(-75), mode: 'Offline', venue: 'Lab 4',
     panelIds: ['u19'], externalPanel: [], maxMarks: 10,
-    marks: marks([['u12', 8], ['u8', 8], ['u9', 7]]),
-    comments: 'Well-understood domain. Fine rules must follow the library policy document.',
+    evaluations: [
+      ev('panel', 'u19', [['u12', 8], ['u8', 8], ['u9', 7]], 'Well-understood domain. Fine rules must follow the library policy document.', 75),
+      ev('guide', 'u14', shift([['u12', 8], ['u8', 8], ['u9', 7]], 1, 10), 'Sound plan with a clear module split between the three members.', 75),
+      ev('coordinator', 'u17', [['u12', 8], ['u8', 8], ['u9', 7]], 'Approved.', 75),
+    ],
+    dateRequest: null,
     requirementChanges: [{ id: 'rc7', text: 'Use the official library fine policy for calculations', done: true }],
     attachments: [att('ra6', 'review0-abstract.pdf', 198000, 'u12', 76, 'Abstract')],
     summary: 'Approved.',
@@ -387,8 +410,12 @@ const reviewSeed = [
   {
     id: 'r7', projectId: 'p4', stage: 'Review 1', status: 'Completed', date: daysFromNow(-30), mode: 'Offline', venue: 'Lab 4',
     panelIds: ['u19'], externalPanel: [], maxMarks: 20,
-    marks: marks([['u12', 15], ['u8', 16], ['u9', 12]]),
-    comments: 'Issue/return workflow works. The e-book reader is behind schedule.',
+    evaluations: [
+      ev('panel', 'u19', [['u12', 15], ['u8', 16], ['u9', 12]], 'Issue/return workflow works. The e-book reader is behind schedule.', 30),
+      ev('guide', 'u14', shift([['u12', 15], ['u8', 16], ['u9', 12]], 1, 20), 'Issue/return is solid. E-book reader must be prioritised now.', 30),
+      ev('coordinator', 'u17', [['u12', 15], ['u8', 16], ['u9', 12]], 'Acceptable progress. E-book reader is the main risk.', 30),
+    ],
+    dateRequest: null,
     requirementChanges: [{ id: 'rc8', text: 'Show a working e-book reader before the final review', done: false }],
     attachments: [att('ra7', 'review1-progress-report.pdf', 960000, 'u12', 31, 'Report')],
     summary: 'Progress acceptable. E-book reader is the main risk for the final review.',
@@ -396,8 +423,14 @@ const reviewSeed = [
   },
   {
     id: 'r8', projectId: 'p4', stage: 'Final Review', status: 'Scheduled', date: daysFromNow(12), mode: 'Offline', venue: 'Seminar Hall 1',
-    panelIds: ['u19'], externalPanel: [], maxMarks: 50, marks: [], comments: '', requirementChanges: [], attachments: [], summary: '',
+    panelIds: ['u19'], externalPanel: [], maxMarks: 50, evaluations: [], dateRequest: null, requirementChanges: [], attachments: [], summary: '',
     createdBy: 'u17', createdAt: dateTimeFromNow(-2), updatedAt: dateTimeFromNow(-2),
+  },
+  {
+    id: 'r9', projectId: 'p2', stage: 'Review 2', status: 'Requested', date: daysFromNow(24), mode: 'Online', venue: '',
+    panelIds: ['u18'], externalPanel: [], maxMarks: 30, evaluations: [], requirementChanges: [], attachments: [], summary: '',
+    dateRequest: { date: daysFromNow(24), note: 'The model evaluation results will be ready by then. Any afternoon that week works for us.', requestedBy: 'u11', requestedAt: dateTimeFromNow(-1) },
+    createdBy: 'u11', createdAt: dateTimeFromNow(-1), updatedAt: dateTimeFromNow(-1),
   },
 ];
 
@@ -415,7 +448,7 @@ const staffNotifications = [
   { userId: 'u3', title: 'Panel suggestion', message: 'Prof. Meenakshi Iyer sent you a suggestion.', type: 'suggestion', link: 'suggestions', createdAt: dateTimeFromNow(-1) },
 ].map((nt, i) => ({ id: `n-v2-${i + 1}`, read: false, ...nt }));
 
-export const SEED_VERSION = 3; // 3: projects have their own guide (guideId)
+export const SEED_VERSION = 4; // 3: projects have their own guide (guideId) · 4: reviews have panel / guide / coordinator sections
 
 /** Version-2 additions, used to upgrade a demo database saved by an older version without losing user changes. */
 export function buildV2Additions() {
@@ -427,6 +460,9 @@ export function buildV2Additions() {
     notifications: structuredClone(staffNotifications),
   };
 }
+
+/** Version-4 sample reviews (three evaluation sections), used to upgrade an older demo database. */
+export const buildV4Reviews = () => structuredClone(reviewSeed);
 
 export function buildSeed() {
   return {

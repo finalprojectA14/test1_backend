@@ -12,16 +12,18 @@ import { EmptyState } from '../../components/common/EmptyState';
 import { Person } from '../../components/common/Avatar';
 import { Modal, ConfirmDialog } from '../../components/common/Modal';
 import { Field } from '../../components/common/Field';
-import { ProgressBar } from '../../components/common/Progress';
 import { ReviewStages } from '../../components/reviews/ReviewStages';
+import { EvaluationSection } from '../../components/reviews/EvaluationSection';
 import { ReviewStatusBadge } from '../../components/common/Badges';
 import { fileIcon } from '../../components/tasks/EvidenceSection';
 import { reviewService } from '../../services/reviewService';
 import { isApiEnabled } from '../../services/api';
-import { canEditReview, canGradeReview } from '../../utils/permissions';
-import { projectGuideId } from '../../utils/guides';
-import { reviewTotals, openRequirements } from '../../utils/reviews';
-import { formatBytes, formatDate, formatDateTime, pct } from '../../utils/helpers';
+import { canRemoveReviewFile, canRequestReview, canScheduleReview, canToggleRequirement, canUploadReviewFile } from '../../utils/permissions';
+import { isProjectGuide, projectGuideId } from '../../utils/guides';
+
+const canEditGuide = (user, team, project) => isProjectGuide(user, team, project);
+import { REVIEW_SECTIONS, openRequirements, studentSectionScore } from '../../utils/reviews';
+import { formatBytes, formatDate, formatDateTime, toISODate } from '../../utils/helpers';
 import { MAX_REVIEW_FILE_MB, REVIEW_ATTACHMENT_KINDS } from '../../utils/constants';
 
 export default function ReviewDetails() {
@@ -34,6 +36,9 @@ export default function ReviewDetails() {
   const toast = useToast();
   const [uploadOpen, setUploadOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [dateOpen, setDateOpen] = useState(false);
+  const closeDate = useCallback(() => setDateOpen(false), []);
+  const [resolve, resolving] = useAsyncAction(actions.resolveDateRequest, (_r, _id, accept) => (accept ? 'Date accepted – review scheduled' : 'Date request declined'));
   const [toRemove, setToRemove] = useState(null);
   const [toggle] = useAsyncAction(actions.toggleRequirement);
   const [removeReview, deleting] = useAsyncAction(actions.deleteReview, 'Review deleted');
@@ -47,12 +52,24 @@ export default function ReviewDetails() {
 
   const project = projectsById[review.projectId];
   const team = teamsById[project?.teamId];
-  const canEdit = canEditReview(user, team, project);
-  const canGrade = canGradeReview(user, team, project);
-  const totals = reviewTotals(review);
+  const isCoord = canScheduleReview(user);
+  const isLeader = canRequestReview(user, team);
+  const canUpload = canUploadReviewFile(user, team);
+  const canTick = canToggleRequirement(user, team);
+  const requested = review.status === 'Requested';
+  const canWithdraw = requested && isLeader && !isCoord;
   const projectReviews = reviews.filter((r) => r.projectId === review.projectId);
-  const marksOf = (id) => review.marks.find((m) => m.userId === id)?.score;
   const open = openRequirements(review);
+  const hasMarks = (review.evaluations || []).some((e) => e.marks.length);
+  const roleNote = isCoord
+    ? 'You arrange this review. You can enter the coordinator review and correct the panel or guide sections if needed.'
+    : isLeader
+      ? 'You can add files, tick off requirement changes and ask the coordinator for a date. Marks and comments are entered by the panel, the guide and the coordinator.'
+      : user.role === 'panel' || review.panelIds.includes(user.id)
+        ? (review.panelIds.includes(user.id) ? 'You can enter and change only your own panel marks and comments.' : 'You are not on the panel of this review, so you can only view it.')
+        : canEditGuide(user, team, project)
+          ? 'You can enter and change only the guide review. Review dates are arranged by the project coordinator.'
+          : 'You have view-only access to this review.';
 
   const openFile = async (a, download = false) => {
     try {
@@ -91,47 +108,68 @@ export default function ReviewDetails() {
         actions={(
           <>
             <Link to={`${base}/reviews`} className="btn btn-light"><i className="bi bi-arrow-left" /> Back</Link>
-            {canEdit && <Link to={`${base}/reviews/${review.id}/edit`} className="btn btn-outline-primary"><i className="bi bi-pencil" /> Edit details</Link>}
-            {canGrade && <button type="button" className="btn btn-outline-danger" onClick={() => setConfirmDelete(true)}><i className="bi bi-trash3" /> Delete</button>}
+            {isCoord && <Link to={`${base}/reviews/${review.id}/edit`} className="btn btn-outline-primary"><i className={`bi ${requested ? 'bi-calendar-check' : 'bi-pencil'}`} /> {requested ? 'Schedule' : 'Edit details'}</Link>}
+            {isLeader && !requested && review.status !== 'Completed' && <button type="button" className="btn btn-outline-primary" onClick={() => setDateOpen(true)}><i className="bi bi-calendar-plus" /> Request another date</button>}
+            {isCoord && <button type="button" className="btn btn-outline-danger" onClick={() => setConfirmDelete(true)}><i className="bi bi-trash3" /> Delete</button>}
+            {canWithdraw && <button type="button" className="btn btn-outline-danger" onClick={() => setConfirmDelete(true)}><i className="bi bi-x-circle" /> Withdraw request</button>}
           </>
         )}
       />
 
       <Card className="mb-4" title="Review stages" subtitle={`${team?.name} · from Review 0 to the Final Review`}>
-        <ReviewStages reviews={projectReviews} base={base} onAdd={canEdit ? (stage) => navigate(`${base}/reviews/new?project=${review.projectId}&stage=${encodeURIComponent(stage)}`) : undefined} />
+        <ReviewStages reviews={projectReviews} base={base} addLabel={isCoord ? 'Schedule' : 'Request'} onAdd={isCoord || isLeader ? (stage) => navigate(`${base}/reviews/${isCoord ? 'new' : 'request'}?project=${review.projectId}&stage=${encodeURIComponent(stage)}`) : undefined} />
       </Card>
 
-      {!canEdit && (
-        <div className="tn-callout info mb-4"><i className="bi bi-eye" /><div>You have view-only access to this review. {user.role === 'panel' ? 'Use Suggestions to send feedback to the team.' : 'Your team leader and guide keep it up to date.'}</div></div>
+      {review.dateRequest && (
+        <div className="tn-callout info mb-4" data-testid="date-request">
+          <i className="bi bi-calendar-heart" />
+          <div className="flex-grow-1">
+            <strong>{usersById[review.dateRequest.requestedBy]?.name || 'The team leader'}</strong>
+            {requested ? ' requested this review for ' : ' asked to move this review to '}
+            <strong>{formatDate(review.dateRequest.date)}</strong> · {formatDateTime(review.dateRequest.requestedAt)}
+            {review.dateRequest.note && <div className="small mt-1">“{review.dateRequest.note}”</div>}
+            {isCoord ? (
+              <div className="d-flex flex-wrap gap-2 mt-2">
+                <button type="button" className="btn btn-primary btn-sm" disabled={resolving} onClick={() => resolve(review.id, true)}><i className="bi bi-check-lg" /> Accept date</button>
+                {requested && <Link to={`${base}/reviews/${review.id}/edit`} className="btn btn-light btn-sm"><i className="bi bi-calendar-check" /> Choose another date</Link>}
+                {!requested && <button type="button" className="btn btn-light btn-sm" disabled={resolving} onClick={() => resolve(review.id, false)}><i className="bi bi-x-lg" /> Decline</button>}
+              </div>
+            ) : <div className="small tn-muted mt-1">Waiting for the project coordinator to confirm the date.</div>}
+          </div>
+        </div>
       )}
+
+      <div className="tn-callout mb-4"><i className="bi bi-shield-lock" /><div>{roleNote}</div></div>
 
       <div className="row g-4">
         <div className="col-xl-8">
-          <Card title="Marks" subtitle={totals.graded ? `Average ${totals.average} of ${review.maxMarks} · highest ${totals.highest}` : `Out of ${review.maxMarks}`} className="mb-4" flush actions={canGrade && <Link to={`${base}/reviews/${review.id}/edit`} className="btn btn-light btn-sm"><i className="bi bi-pencil" /> Enter marks</Link>}>
-            {review.marks.length ? (
-              <ul className="tn-list">
-                {team?.members.map((m) => {
-                  const score = marksOf(m.userId);
-                  return (
-                    <li key={m.userId} className="tn-list-item">
-                      <div className="flex-grow-1 min-w-0"><Person user={usersById[m.userId]} meta={m.role} /></div>
-                      <div style={{ width: 140 }} className="d-none d-sm-block">{score !== undefined && <ProgressBar value={pct(score, review.maxMarks)} size="sm" />}</div>
-                      <div className="fw-semi text-end" style={{ minWidth: 70 }}>{score !== undefined ? `${score} / ${review.maxMarks}` : <span className="tn-faint">—</span>}</div>
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : <p className="small tn-muted m-0 px-4 py-3">{review.status === 'Completed' ? 'Marks have not been entered yet.' : 'Marks are entered after the review meeting.'}</p>}
-          </Card>
+          {hasMarks && (
+            <Card title="Marks overview" subtitle={`Each section is marked separately out of ${review.maxMarks}. Panel shows the average of the panel members.`} className="mb-4" flush>
+              <div className="table-responsive">
+                <table className="table tn-table tn-table-stack mb-0">
+                  <thead><tr><th>Student</th>{REVIEW_SECTIONS.map((sec) => <th key={sec.key} className="text-end">{sec.short}</th>)}</tr></thead>
+                  <tbody>
+                    {team?.members.map((m) => (
+                      <tr key={m.userId}>
+                        <td data-label="Student"><Person user={usersById[m.userId]} meta={m.role} /></td>
+                        {REVIEW_SECTIONS.map((sec) => {
+                          const score = studentSectionScore(review, sec.key, m.userId);
+                          return <td key={sec.key} data-label={sec.short} className="text-end fw-semi">{score !== undefined ? `${score} / ${review.maxMarks}` : <span className="tn-faint">—</span>}</td>;
+                        })}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          )}
 
-          <Card title="Panel comments" className="mb-4">
-            {review.comments ? <p className="mb-0" style={{ whiteSpace: 'pre-wrap' }}>{review.comments}</p> : <p className="small tn-muted mb-0">No comments recorded yet.</p>}
-          </Card>
+          {REVIEW_SECTIONS.map((sec) => <EvaluationSection key={sec.key} section={sec.key} label={sec.label} icon={sec.icon} review={review} team={team} project={project} />)}
 
           <Card title="Requirement changes" subtitle={review.requirementChanges.length ? `${review.requirementChanges.length - open} of ${review.requirementChanges.length} done` : 'Changes requested by the panel'} className="mb-4">
             {review.requirementChanges.length ? review.requirementChanges.map((rc) => (
               <label key={rc.id} className={`tn-req ${rc.done ? 'done' : ''}`} htmlFor={`rc-${rc.id}`}>
-                <input id={`rc-${rc.id}`} type="checkbox" className="form-check-input" checked={rc.done} disabled={!canEdit} onChange={() => toggle(review.id, rc.id)} />
+                <input id={`rc-${rc.id}`} type="checkbox" className="form-check-input" checked={rc.done} disabled={!canTick} onChange={() => toggle(review.id, rc.id)} />
                 <span className="tn-req-text">{rc.text}</span>
               </label>
             )) : <p className="small tn-muted mb-0">No requirement changes were requested.</p>}
@@ -141,7 +179,7 @@ export default function ReviewDetails() {
             {review.summary ? <p className="mb-0" style={{ whiteSpace: 'pre-wrap' }}>{review.summary}</p> : <p className="small tn-muted mb-0">No summary yet.</p>}
           </Card>
 
-          <Card title={`Files (${review.attachments.length})`} subtitle="Presentations, reports and PDFs from this review" actions={canEdit && <button type="button" className="btn btn-primary btn-sm" onClick={() => setUploadOpen(true)}><i className="bi bi-cloud-arrow-up" /> Add PDF / file</button>}>
+          <Card title={`Files (${review.attachments.length})`} subtitle="Presentations, reports and PDFs from this review" actions={canUpload && <button type="button" className="btn btn-primary btn-sm" onClick={() => setUploadOpen(true)}><i className="bi bi-cloud-arrow-up" /> Add PDF / file</button>}>
             {review.attachments.length ? review.attachments.map((a) => (
               <div key={a.id} className="tn-evidence">
                 <span className="tn-file-icon"><i className={`bi ${fileIcon(a.type, a.name)}`} aria-hidden="true" /></span>
@@ -152,10 +190,10 @@ export default function ReviewDetails() {
                 <div className="d-flex gap-1 flex-wrap justify-content-end">
                   <button type="button" className="btn btn-light btn-sm" onClick={() => openFile(a)}><i className="bi bi-eye" /> Open</button>
                   <button type="button" className="btn btn-light btn-sm" onClick={() => openFile(a, true)} aria-label={`Download ${a.name}`}><i className="bi bi-download" /></button>
-                  {canEdit && <button type="button" className="btn btn-ghost btn-sm" onClick={() => setToRemove(a)} aria-label={`Remove ${a.name}`}><i className="bi bi-trash3" /></button>}
+                  {canRemoveReviewFile(user, a) && <button type="button" className="btn btn-ghost btn-sm" onClick={() => setToRemove(a)} aria-label={`Remove ${a.name}`}><i className="bi bi-trash3" /></button>}
                 </div>
               </div>
-            )) : <p className="small tn-muted mb-0">No files yet.{canEdit ? ' Add the presentation, report or any PDF shown in the meeting.' : ''}</p>}
+            )) : <p className="small tn-muted mb-0">No files yet.{canUpload ? ' Add the presentation, report or any PDF shown in the meeting.' : ''}</p>}
           </Card>
         </div>
 
@@ -164,12 +202,12 @@ export default function ReviewDetails() {
             <dl className="tn-dl">
               <dt>Review</dt><dd>{review.stage}</dd>
               <dt>Status</dt><dd><ReviewStatusBadge status={review.status} /></dd>
-              <dt>Date</dt><dd>{formatDate(review.date)}</dd>
+              <dt>{requested ? 'Requested date' : 'Date'}</dt><dd>{formatDate(review.date)}</dd>
               <dt>Mode</dt><dd>{review.mode}{review.venue ? ` · ${review.venue}` : ''}</dd>
               <dt>Project</dt><dd><Link to={`${base}/projects/${project?.id}`}>{project?.title}</Link></dd>
               <dt>Team</dt><dd>{team?.name}</dd>
               <dt>Guide</dt><dd>{usersById[projectGuideId(project, team)]?.name || '—'}</dd>
-              <dt>Recorded by</dt><dd>{usersById[review.createdBy]?.name || '—'}</dd>
+              <dt>{requested ? 'Requested by' : 'Added by'}</dt><dd>{usersById[review.createdBy]?.name || '—'}</dd>
               <dt>Last updated</dt><dd>{formatDateTime(review.updatedAt)}</dd>
             </dl>
           </Card>
@@ -184,9 +222,61 @@ export default function ReviewDetails() {
       </div>
 
       <UploadReviewFile review={review} open={uploadOpen} onClose={closeUpload} />
-      <ConfirmDialog open={confirmDelete} onClose={() => setConfirmDelete(false)} pending={deleting} onConfirm={onDelete} title={`Delete ${review.stage}?`} message="Marks, comments, requirement changes, files and the summary of this review will be permanently removed." confirmLabel="Delete review" />
+      <RequestDateModal review={review} open={dateOpen} onClose={closeDate} />
+      <ConfirmDialog
+        open={confirmDelete}
+        onClose={() => setConfirmDelete(false)}
+        pending={deleting}
+        onConfirm={onDelete}
+        title={canWithdraw ? `Withdraw the request for ${review.stage}?` : `Delete ${review.stage}?`}
+        message={canWithdraw ? 'The coordinator will no longer see this request. Files you added to it are removed too.' : 'All marks and comments (panel, guide and coordinator), requirement changes, files and the summary of this review will be permanently removed.'}
+        confirmLabel={canWithdraw ? 'Withdraw request' : 'Delete review'}
+      />
       <ConfirmDialog open={Boolean(toRemove)} onClose={() => setToRemove(null)} pending={removingFile} onConfirm={async () => { await removeFile(review.id, toRemove.id); setToRemove(null); }} title="Remove this file?" message={`“${toRemove?.name}” will be removed from ${review.stage}.`} confirmLabel="Remove file" />
     </>
+  );
+}
+
+/** The team leader asks the coordinator to hold a scheduled review on another date. */
+function RequestDateModal({ review, open, onClose }) {
+  const { actions } = useData();
+  const [send, sending] = useAsyncAction(actions.requestReviewDate, 'Date request sent to the coordinator');
+  const [date, setDate] = useState('');
+  const [note, setNote] = useState('');
+  const [error, setError] = useState('');
+  const today = toISODate(new Date());
+  const close = useCallback(() => { setDate(''); setNote(''); setError(''); onClose(); }, [onClose]);
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!date) { setError('Choose the date you would like.'); return; }
+    if (date < today) { setError('Choose today or a later date.'); return; }
+    const ok = await send(review.id, { date, note });
+    if (ok) close();
+  };
+  return (
+    <Modal
+      open={open}
+      onClose={close}
+      title={`Request another date for ${review.stage}`}
+      footer={(
+        <>
+          <button type="button" className="btn btn-light" onClick={close}>Cancel</button>
+          <button type="submit" form="date-request-form" className="btn btn-primary" disabled={sending}>
+            {sending && <span className="spinner-border spinner-border-sm" aria-hidden="true" />} Send request
+          </button>
+        </>
+      )}
+    >
+      <form id="date-request-form" onSubmit={submit} noValidate>
+        <p className="small tn-muted">Currently on {formatDate(review.date)}. The project coordinator decides; your guide is informed.</p>
+        <Field label="Preferred date" htmlFor="dr-date" error={error}>
+          <input id="dr-date" type="date" min={today} className={`form-control ${error ? 'is-invalid' : ''}`} value={date} onChange={(e) => { setDate(e.target.value); setError(''); }} />
+        </Field>
+        <Field label="Reason" htmlFor="dr-note" optional className="mb-0">
+          <textarea id="dr-note" className="form-control" rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Two members have a university exam on the current date." />
+        </Field>
+      </form>
+    </Modal>
   );
 }
 

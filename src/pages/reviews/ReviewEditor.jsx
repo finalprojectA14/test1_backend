@@ -12,9 +12,12 @@ import { Field } from '../../components/common/Field';
 import { EmptyState } from '../../components/common/EmptyState';
 import { Person } from '../../components/common/Avatar';
 import { REVIEW_MODES, REVIEW_STAGES, REVIEW_STATUSES } from '../../utils/constants';
-import { canEditReview, canGradeReview } from '../../utils/permissions';
+import { canScheduleReview } from '../../utils/permissions';
 import { projectGuideId } from '../../utils/guides';
-import { toISODate, uid } from '../../utils/helpers';
+import { formatDate, toISODate, uid } from '../../utils/helpers';
+
+/** Highest mark already given in any section – the maximum can't go below it. */
+const highestMark = (r) => Math.max(0, ...(r.evaluations || []).flatMap((e) => e.marks.map((m) => m.score)));
 
 const DEFAULT_MAX = { 'Review 0': 10, 'Review 1': 20, 'Review 2': 30, 'Review 3': 30, 'Final Review': 50 };
 
@@ -29,8 +32,6 @@ function blank(projectId, stage, team) {
     panelIds: team?.panelIds ? [...team.panelIds] : [],
     externalPanel: '',
     maxMarks: DEFAULT_MAX[stage] || 10,
-    marks: {},
-    comments: '',
     requirementChanges: [],
     summary: '',
   };
@@ -39,13 +40,15 @@ function blank(projectId, stage, team) {
 function fromReview(r) {
   return {
     ...r,
+    // Scheduling a requested review: start from the date the team leader asked for.
+    status: r.status === 'Requested' ? 'Scheduled' : r.status,
+    maxMarks: r.status === 'Requested' && DEFAULT_MAX[r.stage] ? DEFAULT_MAX[r.stage] : r.maxMarks,
     externalPanel: (r.externalPanel || []).join('\n'),
-    marks: Object.fromEntries((r.marks || []).map((m) => [m.userId, String(m.score)])),
     requirementChanges: r.requirementChanges.map((x) => ({ ...x })),
   };
 }
 
-/** Add review meeting details (/…/reviews/new) and edit them (/…/reviews/:reviewId/edit). */
+/** The coordinator schedules a review (/coordinator/reviews/new) and edits its details (/coordinator/reviews/:reviewId/edit). */
 export default function ReviewEditor() {
   const { reviewId } = useParams();
   const [params] = useSearchParams();
@@ -55,9 +58,9 @@ export default function ReviewEditor() {
   const base = useRoleBase();
   const navigate = useNavigate();
   const editing = reviews.find((r) => r.id === reviewId);
-  useDocumentTitle(editing ? `Edit ${editing.stage}` : 'Add review');
+  useDocumentTitle(editing ? `${editing.status === 'Requested' ? 'Schedule' : 'Edit'} ${editing.stage}` : 'Schedule review');
 
-  const editableProjects = projects.filter((p) => canEditReview(user, teamsById[p.teamId], p));
+  const editableProjects = canScheduleReview(user) ? projects : [];
   const initialProject = editing?.projectId || params.get('project') || (editableProjects.length === 1 ? editableProjects[0].id : '');
   const [v, setV] = useState(() => (editing ? fromReview(editing) : blank(initialProject, params.get('stage'), teamsById[projects.find((p) => p.id === initialProject)?.teamId])));
   const [errors, setErrors] = useState({});
@@ -66,21 +69,20 @@ export default function ReviewEditor() {
 
   const project = projects.find((p) => p.id === v.projectId);
   const team = teamsById[project?.teamId];
-  const canGrade = canGradeReview(user, team, project);
   const usedStages = useMemo(() => new Set(allReviews.filter((r) => r.projectId === v.projectId && r.id !== editing?.id).map((r) => r.stage)), [allReviews, v.projectId, editing]);
   const panelPool = users.filter((u) => u.role === 'panel' || (u.role === 'faculty' && u.id !== projectGuideId(project, team)));
 
-  if ((reviewId && !editing) || (editing && !canEditReview(user, teamsById[projects.find((p) => p.id === editing.projectId)?.teamId], projects.find((p) => p.id === editing.projectId)))) {
-    return <Card><EmptyState icon="bi-clipboard-x" title="You can’t edit this review" message="Only the team leader, the guide and the project coordinator can change review details." action={<Link to={`${base}/reviews`} className="btn btn-primary btn-sm">Back to reviews</Link>} /></Card>;
+  if ((reviewId && !editing) || !canScheduleReview(user)) {
+    return <Card><EmptyState icon="bi-clipboard-x" title="You can’t edit this review" message="Only the project coordinator arranges review dates and changes review details." action={<Link to={`${base}/reviews`} className="btn btn-primary btn-sm">Back to reviews</Link>} /></Card>;
   }
   if (!editableProjects.length) {
-    return <Card><EmptyState icon="bi-clipboard-x" title="No projects to review" message="Reviews can be added for projects you lead, guide or coordinate." action={<Link to={`${base}/reviews`} className="btn btn-primary btn-sm">Back to reviews</Link>} /></Card>;
+    return <Card><EmptyState icon="bi-clipboard-x" title="No projects to review" message="Reviews can be scheduled once teams have created projects." action={<Link to={`${base}/reviews`} className="btn btn-primary btn-sm">Back to reviews</Link>} /></Card>;
   }
 
   const set = (k, val) => setV((s) => ({ ...s, [k]: val }));
   const setProject = (id) => {
     const t = teamsById[projects.find((p) => p.id === id)?.teamId];
-    setV((s) => ({ ...s, projectId: id, panelIds: t?.panelIds ? [...t.panelIds] : [], marks: {} }));
+    setV((s) => ({ ...s, projectId: id, panelIds: t?.panelIds ? [...t.panelIds] : [] }));
   };
   const setStage = (stage) => setV((s) => ({ ...s, stage, maxMarks: editing ? s.maxMarks : DEFAULT_MAX[stage] || s.maxMarks }));
   const togglePanel = (id) => set('panelIds', v.panelIds.includes(id) ? v.panelIds.filter((x) => x !== id) : [...v.panelIds, id]);
@@ -94,13 +96,7 @@ export default function ReviewEditor() {
     if (!v.date) e.date = 'Choose the meeting date.';
     const max = Number(v.maxMarks);
     if (!Number.isFinite(max) || max <= 0 || max > 100) e.maxMarks = 'Enter maximum marks between 1 and 100.';
-    if (canGrade) {
-      Object.entries(v.marks).forEach(([id, raw]) => {
-        if (raw === '' || raw === undefined) return;
-        const n = Number(raw);
-        if (!Number.isFinite(n) || n < 0 || n > max) e[`mark-${id}`] = `0 – ${v.maxMarks}`;
-      });
-    }
+    else if (editing && Number(max) < highestMark(editing)) e.maxMarks = `Marks up to ${highestMark(editing)} are already entered. Use at least that maximum.`;
     if (v.requirementChanges.some((r) => r.text.length > 300)) e.requirementChanges = 'Keep each requirement change under 300 characters.';
     return e;
   };
@@ -115,11 +111,9 @@ export default function ReviewEditor() {
       externalPanel: v.externalPanel.split(/\n|,/),
       maxMarks: Number(v.maxMarks),
     };
-    if (canGrade) {
-      payload.marks = Object.entries(v.marks).filter(([, raw]) => raw !== '' && raw !== undefined).map(([userId, raw]) => ({ userId, score: Number(raw) }));
-    } else {
-      delete payload.marks;
-    }
+    delete payload.evaluations;
+    delete payload.dateRequest;
+    delete payload.attachments;
     if (editing) {
       const ok = await update(editing.id, payload);
       if (ok) navigate(`${base}/reviews/${editing.id}`);
@@ -132,10 +126,21 @@ export default function ReviewEditor() {
   return (
     <>
       <PageHeader
-        title={editing ? `Edit ${editing.stage}` : 'Add review meeting'}
-        description={project ? project.title : 'Record the details of a project review meeting.'}
-        crumbs={[{ label: 'Project Reviews', to: `${base}/reviews` }, ...(editing ? [{ label: editing.stage, to: `${base}/reviews/${editing.id}` }] : []), { label: editing ? 'Edit' : 'Add' }]}
+        title={editing ? `${editing.status === 'Requested' ? 'Schedule' : 'Edit'} ${editing.stage}` : 'Schedule a review'}
+        description={project ? project.title : 'Arrange the date, venue and panel of a project review.'}
+        crumbs={[{ label: 'Project Reviews', to: `${base}/reviews` }, ...(editing ? [{ label: editing.stage, to: `${base}/reviews/${editing.id}` }] : []), { label: editing ? 'Edit' : 'Schedule' }]}
       />
+      {editing?.dateRequest && (
+        <div className="tn-callout info mb-4">
+          <i className="bi bi-calendar-heart" />
+          <div>
+            <strong>{usersById[editing.dateRequest.requestedBy]?.name || 'The team leader'}</strong> asked for <strong>{formatDate(editing.dateRequest.date)}</strong>.
+            {editing.dateRequest.note && <> “{editing.dateRequest.note}”</>}
+            {' '}{v.date !== editing.dateRequest.date && <button type="button" className="btn btn-link btn-sm p-0 align-baseline" onClick={() => set('date', editing.dateRequest.date)}>Use this date</button>}
+            <div className="small tn-muted">Saving with a status other than Requested schedules the review and closes the request.</div>
+          </div>
+        </div>
+      )}
       <Card>
         <form onSubmit={submit} noValidate>
           <section className="tn-form-section">
@@ -178,6 +183,11 @@ export default function ReviewEditor() {
                 </Field>
               </div>
               <div className="col-6 col-md-3">
+                <Field label="Maximum marks" htmlFor="rv-max" error={errors.maxMarks} hint="Per section – panel, guide and coordinator each mark out of this." className="">
+                  <input id="rv-max" type="number" min="1" max="100" className={`form-control ${errors.maxMarks ? 'is-invalid' : ''}`} value={v.maxMarks} onChange={(e) => set('maxMarks', e.target.value)} />
+                </Field>
+              </div>
+              <div className="col-6 col-md-9">
                 <Field label={v.mode === 'Online' ? 'Meeting link / platform' : 'Venue'} htmlFor="rv-venue" optional className="">
                   <input id="rv-venue" className="form-control" value={v.venue} maxLength={120} onChange={(e) => set('venue', e.target.value)} placeholder={v.mode === 'Online' ? 'Google Meet' : 'Seminar Hall 2'} />
                 </Field>
@@ -206,42 +216,9 @@ export default function ReviewEditor() {
           </section>
 
           <section className="tn-form-section">
-            <h3>Marks</h3>
-            <p className="small tn-muted">{canGrade ? 'Marks awarded to each team member in this review. Leave a field empty if not graded yet.' : 'Marks are entered by the faculty guide or the project coordinator.'}</p>
-            <div className="row g-3 mb-2">
-              <div className="col-6 col-md-3">
-                <Field label="Maximum marks" htmlFor="rv-max" error={errors.maxMarks} className="">
-                  <input id="rv-max" type="number" min="1" max="100" className={`form-control ${errors.maxMarks ? 'is-invalid' : ''}`} value={v.maxMarks} onChange={(e) => set('maxMarks', e.target.value)} disabled={!canGrade} />
-                </Field>
-              </div>
-            </div>
-            {canGrade && team && (
-              <div className="row g-2">
-                {team.members.map((m) => (
-                  <div className="col-md-6" key={m.userId}>
-                    <div className="tn-subtask mb-0">
-                      <div className="flex-grow-1 min-w-0"><Person user={usersById[m.userId]} meta={m.role} /></div>
-                      <div style={{ width: 120 }}>
-                        <div className="input-group input-group-sm">
-                          <input type="number" min="0" max={v.maxMarks} step="0.5" aria-label={`Marks for ${usersById[m.userId]?.name}`} className={`form-control ${errors[`mark-${m.userId}`] ? 'is-invalid' : ''}`} value={v.marks[m.userId] ?? ''} onChange={(e) => set('marks', { ...v.marks, [m.userId]: e.target.value })} />
-                          <span className="input-group-text">/ {v.maxMarks || 0}</span>
-                        </div>
-                        {errors[`mark-${m.userId}`] && <div className="invalid-feedback d-block small-xs">{errors[`mark-${m.userId}`]}</div>}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-            {canGrade && !team && <p className="small tn-faint mb-0">Choose a project to enter marks.</p>}
-          </section>
-
-          <section className="tn-form-section">
-            <h3>Comments and requirement changes</h3>
-            <Field label="Panel comments" htmlFor="rv-comments" optional>
-              <textarea id="rv-comments" className="form-control" rows={4} maxLength={3000} value={v.comments} onChange={(e) => set('comments', e.target.value)} placeholder="What the panel said about the work, the presentation and the demo." />
-            </Field>
-            <span className="form-label d-block">Requirement changes</span>
+            <h3>Requirement changes</h3>
+            <p className="small tn-muted mb-0">Marks and comments are entered on the review page, separately by each panel member, the guide and the coordinator.</p>
+            <span className="form-label d-block mt-3">Requirement changes</span>
             <p className="small tn-muted mb-2">Changes the panel asked for. The team ticks them off as they are done.</p>
             {v.requirementChanges.map((r, i) => (
               <div className="d-flex gap-2 align-items-center mb-2" key={r.id}>
@@ -264,7 +241,7 @@ export default function ReviewEditor() {
           <div className="d-flex justify-content-end gap-2 pt-2">
             <button type="button" className="btn btn-light" onClick={() => navigate(editing ? `${base}/reviews/${editing.id}` : `${base}/reviews`)}>Cancel</button>
             <button type="submit" className="btn btn-primary" disabled={creating || updating}>
-              {(creating || updating) && <span className="spinner-border spinner-border-sm" aria-hidden="true" />} {editing ? 'Save changes' : 'Save review'}
+              {(creating || updating) && <span className="spinner-border spinner-border-sm" aria-hidden="true" />} {editing ? (editing.status === 'Requested' ? 'Schedule review' : 'Save changes') : 'Schedule review'}
             </button>
           </div>
         </form>

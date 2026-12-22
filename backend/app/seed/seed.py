@@ -20,7 +20,7 @@ from app.core.security import hash_password
 from app.db.base import Base, utcnow
 from app.db.session import SessionLocal
 from app.models import (
-    Activity, Comment, Evidence, Notification, Project, Review, ReviewAttachment, ReviewMark, ReviewRequirement, Subtask, Suggestion, Task,
+    Activity, Comment, Evidence, Notification, Project, Review, ReviewAttachment, ReviewEvaluation, ReviewRequirement, Subtask, Suggestion, Task,
     TaskDependency, Team, TeamMember, TeamPanelMember, User,
 )
 
@@ -124,10 +124,20 @@ def load(db: Session, data: dict, today: date | None = None) -> dict[str, int]:
         review = Review(
             id=r["id"], project_id=r["projectId"], stage=r["stage"], status=r["status"], meeting_date=_d(r["date"], day_shift), mode=r.get("mode", "Offline"),
             venue=r.get("venue", ""), panel_ids=r.get("panelIds", []), external_panel=r.get("externalPanel", []), max_marks=r.get("maxMarks", 10),
-            comments=r.get("comments", ""), summary=r.get("summary", ""), created_by=r.get("createdBy"),
+            summary=r.get("summary", ""), created_by=r.get("createdBy"),
             created_at=_dt(r.get("createdAt"), shift), updated_at=_dt(r.get("updatedAt"), shift),
         )
-        review.marks = [ReviewMark(user_id=m["userId"], score=m["score"]) for m in r.get("marks", [])]
+        dr = r.get("dateRequest")
+        if dr:
+            review.date_request_date = _d(dr["date"], day_shift)
+            review.date_request_note = dr.get("note", "")
+            review.date_request_by = dr.get("requestedBy")
+            review.date_request_at = _dt(dr.get("requestedAt"), shift)
+        review.evaluations = [ReviewEvaluation(
+            id=e["id"], section=e["section"], slot=e["evaluatorId"] if e["section"] == "panel" else e["section"],
+            evaluator_id=e.get("evaluatorId"), marks=e.get("marks", []), comments=e.get("comments", ""),
+            updated_by=e.get("updatedBy"), updated_at=_dt(e.get("updatedAt"), shift),
+        ) for e in r.get("evaluations", [])]
         review.requirement_changes = [ReviewRequirement(id=q["id"], text=q["text"], done=q["done"], position=i) for i, q in enumerate(r.get("requirementChanges", []))]
         # Sample attachments have details only (no file), exactly as in demo mode.
         review.attachments = [ReviewAttachment(

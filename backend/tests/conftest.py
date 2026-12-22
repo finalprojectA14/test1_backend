@@ -26,7 +26,6 @@ from sqlalchemy import text
 
 from app.core.config import BACKEND_DIR
 from app.core.ratelimit import login_ip_limiter, login_limiter, reset_limiter
-from app.db.base import Base
 from app.db.session import SessionLocal, engine
 from app.main import app
 from app.seed.seed import SEED_FILE, load, wipe
@@ -38,7 +37,8 @@ SEED = json.loads(SEED_FILE.read_text(encoding="utf-8"))
 def migrated_db():
     with engine.begin() as conn:  # start clean so the migration itself is tested
         conn.execute(text("SET FOREIGN_KEY_CHECKS=0"))
-        for table in list(Base.metadata.tables) + ["alembic_version"]:
+        # Every table in the database (also ones dropped by later migrations, e.g. review_marks).
+        for table in conn.execute(text("SHOW TABLES")).scalars().all():
             conn.execute(text(f"DROP TABLE IF EXISTS `{table}`"))
         conn.execute(text("SET FOREIGN_KEY_CHECKS=1"))
     cfg = Config(str(BACKEND_DIR / "alembic.ini"))
