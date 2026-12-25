@@ -80,6 +80,23 @@ export const authService = {
     });
   },
 
+  /** Coordinator: set a new temporary password for a faculty guide or panel member. */
+  resetStaffPassword(userId, password) {
+    return request({
+      api: () => api.post(`/users/${userId}/reset-password`, { password }),
+      mock: () => {
+        const target = mockDb.find('users', userId);
+        if (!target) throw new ServiceError('User not found.', 404);
+        if (!['faculty', 'panel'].includes(target.role)) throw new ServiceError('You can only reset passwords for faculty guides and panel members.', 403);
+        const next = (password || '').trim();
+        if (next.length < 6 || !/[a-z]/i.test(next) || !/\d/.test(next)) throw new ServiceError('Use at least 6 characters with letters and numbers.', 422);
+        mockDb.mutate('users', userId, (u) => { u.password = next; });
+        mockDb.notify({ userId, title: 'Password reset', message: 'The project coordinator set a new temporary password for you. Change it under Profile.', type: 'info' });
+        return { ok: true };
+      },
+    });
+  },
+
   requestPasswordReset(email) {
     return request({
       api: () => api.post('/auth/forgot-password', { email }),

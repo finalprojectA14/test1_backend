@@ -6,7 +6,13 @@ from app.core.errors import AppError
 from app.core.security import hash_password, verify_password
 from app.models import User
 from app.schemas.common import OkResponse
-from app.schemas.user import PasswordChange, StaffCreate, UserPrivate, UserUpdate
+from app.schemas.user import (
+    PasswordChange,
+    StaffCreate,
+    StaffPasswordReset,
+    UserPrivate,
+    UserUpdate,
+)
 from app.services.events import log_activity, notify
 from app.services.serializers import user_out
 
@@ -36,6 +42,21 @@ def create_staff(body: StaffCreate, db: DB, user: CoordinatorUser):
     notify(db, user_id=staff.id, title="Welcome to TaskNest", message="The project coordinator created your account. Change your temporary password under Profile.")
     db.commit()
     return user_out(staff, user)
+
+
+@router.post("/{user_id}/reset-password", response_model=OkResponse)
+def reset_staff_password(user_id: str, body: StaffPasswordReset, db: DB, user: CoordinatorUser):
+    """Coordinator: set a new temporary password for a faculty guide or panel member and share it with them."""
+    target = db.get(User, user_id)
+    if not target or not target.is_active:
+        raise AppError("User not found.", 404)
+    if target.role not in ("faculty", "panel"):
+        raise AppError("You can only reset passwords for faculty guides and panel members.", 403)
+    target.password_hash = hash_password(body.password)
+    log_activity(db, user_id=user.id, type="team", message=f"reset the password for {target.name}")
+    notify(db, user_id=target.id, title="Password reset", message="The project coordinator set a new temporary password for you. Change it under Profile.")
+    db.commit()
+    return OkResponse(message="Password reset.")
 
 
 @router.get("/{user_id}", response_model=UserPrivate)

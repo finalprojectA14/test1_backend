@@ -88,6 +88,7 @@ Public sign-up offers **Student** and **Team Leader** only, so nobody can make t
 
 - An administrator creates the first **project coordinator** (and can create faculty accounts) with the script below.
 - The coordinator then adds **faculty guides** and **review panel members** in the app (Guides & Panel, `POST /users/staff`). The coordinator sets a **temporary password** for each one and shares it with them; they can change it under *Profile → Change password*.
+- For an older guide or panel account (made before temporary passwords) or a forgotten password, the coordinator uses **Reset password** on Guides & Panel (`POST /users/:id/reset-password`). It sets a new temporary password; the old one stops working.
 - A team leader can invite a new student from *Add Member* (`POST /teams/:id/members` with `mode: "new"`). The leader sets a **temporary password** the same way and shares it; the student changes it under *Profile*.
 
 ```bash
@@ -135,7 +136,7 @@ All paths are under `/api`. Every endpoint except login, register, forgot-passwo
 | Activity history | `GET /activities?projectId=&userId=&type=&from=&to=` |
 | Progress | `GET /progress/projects/:id`, `GET /progress/projects/:id/contribution`, `GET /progress/members/:id` |
 | Reports | `GET /reports/projects/:id/summary` (JSON), `GET /reports/projects/:id/contribution.csv` |
-| Coordinator | `PUT /teams/:id/staff` (guide + review panel), `POST /users/staff` (add a faculty or panel account) |
+| Coordinator | `PUT /teams/:id/staff` (guide + review panel), `POST /users/staff` (add a faculty or panel account), `POST /users/:id/reset-password` (new temporary password for a faculty or panel account) |
 | Project reviews | `GET /reviews`, `GET /reviews/:id`, `POST /reviews` (coordinator schedules), `PUT /reviews/:id`, `DELETE /reviews/:id`, `POST /reviews/:id/requirements/:rcId/toggle` |
 | Review requests | `POST /reviews/request` (leader requests a review), `POST /reviews/:id/date-request` (leader asks for another date), `POST /reviews/:id/date-request/resolve` `{accept}` (coordinator) |
 | Review sections | `PUT /reviews/:id/evaluations/panel/:panelMemberId`, `PUT /reviews/:id/evaluations/guide`, `PUT /reviews/:id/evaluations/coordinator` – body `{marks: [{userId, score}], comments}` |

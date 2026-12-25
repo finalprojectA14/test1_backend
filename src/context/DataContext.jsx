@@ -83,6 +83,7 @@ export function DataProvider({ children }) {
       removeMember: run((teamId, userId) => teamService.removeMember(teamId, userId, me)),
       assignTeamStaff: run((teamId, v) => teamService.assignStaff(teamId, v, me)),
       createStaff: run((v) => authService.createStaff(v)),
+      resetStaffPassword: run((id, password) => authService.resetStaffPassword(id, password)),
       updateMemberRole: run((teamId, userId, role) => teamService.updateMemberRole(teamId, userId, role, me)),
 
       createTask: run((v) => taskService.create(v, me)),

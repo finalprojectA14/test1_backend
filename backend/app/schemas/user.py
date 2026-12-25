@@ -108,3 +108,21 @@ class StaffCreate(CamelModel):
         if not (any(c.isdigit() for c in v) and any(c.isalpha() for c in v)):
             raise ValueError("Use a mix of letters and numbers")
         return v
+
+
+class StaffPasswordReset(CamelModel):
+    """Coordinator: give a faculty guide or panel member a new temporary password (e.g. an account made before temporary passwords)."""
+
+    password: str = Field(min_length=6, max_length=128)
+
+    @field_validator("password", mode="before")
+    @classmethod
+    def _strip(cls, v):
+        return v.strip() if isinstance(v, str) else v
+
+    @field_validator("password")
+    @classmethod
+    def _mix(cls, v: str) -> str:
+        if not (any(c.isdigit() for c in v) and any(c.isalpha() for c in v)):
+            raise ValueError("Use a mix of letters and numbers")
+        return v

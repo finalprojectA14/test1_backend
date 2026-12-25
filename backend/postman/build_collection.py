@@ -123,6 +123,8 @@ folders = [
         login("Login – coordinator", "coordinator@tasknest.edu", "coordinatorToken"),
         login("Login – review panel", "anil.kumar@tasknest.edu", "panelToken"),
         req("Coordinator sees every team", "GET", "/teams", token="coordinatorToken", tests=[status(200), "pm.test('3+ teams', () => pm.expect(pm.response.json().length).to.be.at.least(3));"]),
+        req("Coordinator resets a panel member's password", "POST", "/users/u19/reset-password", token="coordinatorToken", body={"password": "demo123"}, tests=[status(200)]),
+        req("Leader cannot reset staff passwords (403)", "POST", "/users/u19/reset-password", token="leaderToken", body={"password": "demo123"}, tests=[status(403)]),
         req("Coordinator assigns guide & panel", "PUT", "/teams/t1/staff", token="coordinatorToken", body={"facultyId": "u13", "panelIds": ["u18", "u19"]},
             tests=[status(200), "pm.test('panel saved', () => pm.expect(pm.response.json().panelIds).to.eql(['u18', 'u19']));"]),
         req("Faculty cannot assign panels (403)", "PUT", "/teams/t1/staff", token="facultyToken", body={"facultyId": "u13", "panelIds": []}, tests=[status(403)]),

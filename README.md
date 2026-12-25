@@ -205,7 +205,7 @@ Page → DataContext action → service (e.g. taskService.create) → request({ 
 
 | Service | Endpoints |
 |---|---|
-| authService | `POST /auth/login` → `{ user, token }`, `POST /auth/register`, `POST /auth/forgot-password`, `GET /users`, `PUT /users/:id`, `POST /users/:id/password`, `POST /users/staff` (coordinator adds faculty / panel accounts) |
+| authService | `POST /auth/login` → `{ user, token }`, `POST /auth/register`, `POST /auth/forgot-password`, `GET /users`, `PUT /users/:id`, `POST /users/:id/password`, `POST /users/staff` (coordinator adds faculty / panel accounts), `POST /users/:id/reset-password` (coordinator resets a faculty / panel password) |
 | projectService | `GET /projects`, `GET /projects/:id`, `POST /projects`, `PUT /projects/:id`, `PUT /projects/:id/guide` (leader / coordinator chooses the guide), `DELETE /projects/:id` |
 | teamService | `GET /teams`, `POST /teams`, `PUT /teams/:id`, `PUT /teams/:id/staff` (guide + panel), `POST /teams/:id/members`, `DELETE /teams/:id/members/:userId`, `PATCH /teams/:id/members/:userId` |
 | taskService | `GET /tasks`, `GET /tasks/:id`, `POST /tasks`, `PUT /tasks/:id`, `DELETE /tasks/:id`, `PATCH /tasks/:id/status`, `POST /tasks/:id/subtasks`, `PATCH /tasks/:id/subtasks/:sid/toggle`, `DELETE /tasks/:id/subtasks/:sid`, `POST /tasks/:id/comments`, `POST /tasks/:id/evidence` (multipart), `PATCH /tasks/:id/evidence/:eid/review`, `DELETE /tasks/:id/evidence/:eid` |
