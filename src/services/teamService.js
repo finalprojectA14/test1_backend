@@ -1,5 +1,6 @@
 import api, { request, ServiceError } from './api';
 import { mockDb } from './mockDb';
+import { isValidTempPassword } from '../utils/tempPassword';
 import { uid } from '../utils/helpers';
 
 const activeProjectId = (teamId) => mockDb.where('projects', (p) => p.teamId === teamId && p.status !== 'Completed')[0]?.id;
@@ -84,11 +85,12 @@ export const teamService = {
       mock: () => {
         let userId = values.userId;
         if (values.mode === 'new') {
+          if (!isValidTempPassword(values.password)) throw new ServiceError('Set a temporary password with at least 6 characters, using letters and numbers.', 422);
           const user = mockDb.insert('users', {
             id: uid('u'),
             name: values.name.trim(),
             email: values.email.trim().toLowerCase(),
-            password: 'demo123',
+            password: values.password.trim(),
             role: 'student',
             department: values.department?.trim() || '',
             rollNo: '',

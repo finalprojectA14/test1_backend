@@ -33,14 +33,29 @@ def test_add_existing_member_ignores_blank_invite_fields(client, as_user):
     assert r.status_code == 422 and "full name and email" in r.text
 
 
-def test_invite_new_member_creates_passwordless_student(client, as_user):
+def test_invite_new_member_with_temporary_password(client, as_user):
     leader = as_user("leader")
-    r = client.post("/api/teams/t1/members", json={"mode": "new", "name": "Zoya Khan", "email": "zoya@tasknest.edu", "department": "CS", "role": "Developer"}, headers=leader)
+    body = {"mode": "new", "name": "Zoya Khan", "email": "zoya@tasknest.edu", "department": "CS", "role": "Developer"}
+    # A temporary password is required and must mix letters and numbers.
+    for bad in (None, "", "abcdefgh", "12345678", "ab1"):
+        r = client.post("/api/teams/t1/members", json={**body, "password": bad}, headers=leader)
+        assert r.status_code == 422 and "temporary password" in r.text, bad
+    r = client.post("/api/teams/t1/members", json={**body, "password": " temp1234 "}, headers=leader)
     assert r.status_code == 201, r.text
-    # No password was set, so sign-in fails until the student uses "Forgot password".
-    assert client.post("/api/auth/login", json={"email": "zoya@tasknest.edu", "password": "demo123"}).status_code == 401
-    dup = client.post("/api/teams/t1/members", json={"mode": "new", "name": "Again", "email": "zoya@tasknest.edu", "role": "Developer"}, headers=leader)
+    assert "password" not in r.text.lower()
+    # The student signs in with it (spaces trimmed), is told to change it, and can change it.
+    login = client.post("/api/auth/login", json={"email": "zoya@tasknest.edu", "password": "temp1234"})
+    assert login.status_code == 200 and login.json()["user"]["role"] == "student"
+    uid, auth = login.json()["user"]["id"], {"Authorization": f"Bearer {login.json()['token']}"}
+    assert "temporary password" in client.get("/api/notifications", headers=auth).json()[0]["message"]
+    assert client.post(f"/api/users/{uid}/password", json={"current": "temp1234", "next": "mine5678"}, headers=auth).status_code == 200
+    assert client.post("/api/auth/login", json={"email": "zoya@tasknest.edu", "password": "temp1234"}).status_code == 401
+    assert client.post("/api/auth/login", json={"email": "zoya@tasknest.edu", "password": "mine5678"}).status_code == 200
+    dup = client.post("/api/teams/t1/members", json={**body, "name": "Again", "password": "temp1234"}, headers=leader)
     assert dup.status_code == 409
+    # Adding an existing student ignores any password sent along.
+    r = client.post("/api/teams/t1/members", json={"mode": "existing", "userId": "u15", "password": "x", "role": "Developer"}, headers=leader)
+    assert r.status_code == 201
 
 
 def test_update_team(client, as_user):

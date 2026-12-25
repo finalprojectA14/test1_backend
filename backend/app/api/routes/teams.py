@@ -3,6 +3,7 @@ from sqlalchemy import func, select
 
 from app.api.deps import DB, CoordinatorUser, CurrentUser, LeaderUser
 from app.core.errors import AppError
+from app.core.security import hash_password
 from app.models import Project, Team, TeamMember, TeamPanelMember, User
 from app.schemas.team import MemberAdd, MemberRoleUpdate, TeamCreate, TeamOut, TeamStaffUpdate, TeamUpdate
 from app.services import access
@@ -94,8 +95,9 @@ def add_member(team_id: str, body: MemberAdd, db: DB, user: CurrentUser):
         email = body.email.strip().lower()
         if db.scalar(select(User.id).where(func.lower(User.email) == email)):
             raise AppError("An account with this email already exists. Add them as an existing student instead.", 409)
-        # No password yet: the student sets one with "Forgot password".
-        member = User(name=body.name.strip(), email=email, password_hash=None, role="student", department=body.department.strip(), skills=[])
+        # The leader sets a temporary password and shares it; the student changes it under Profile.
+        member = User(name=body.name.strip(), email=email, password_hash=hash_password(body.password), role="student",
+                      department=body.department.strip(), skills=[])
         db.add(member)
         db.flush()
     else:
@@ -106,7 +108,10 @@ def add_member(team_id: str, body: MemberAdd, db: DB, user: CurrentUser):
         raise AppError("This student is already in the team.", 409)
     team.members.append(TeamMember(user_id=member.id, role=body.role.strip()))
     log_activity(db, user_id=user.id, project_id=active_project_id(db, team.id), type="team", message=f"added {member.name} to {team.name} as {body.role.strip()}")
-    notify(db, user_id=member.id, title="Added to a team", message=f"You joined {team.name} as {body.role.strip()}.", link="dashboard")
+    message = f"You joined {team.name} as {body.role.strip()}."
+    if body.mode == "new":
+        message += " Change your temporary password under Profile."
+    notify(db, user_id=member.id, title="Added to a team", message=message, link="dashboard")
     db.commit()
     db.refresh(team)
     return team

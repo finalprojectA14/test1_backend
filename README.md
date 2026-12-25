@@ -64,7 +64,7 @@ Sample dates are generated relative to today, so there are always upcoming deadl
 
 **Student** (`/student/...`): Dashboard · My Tasks (list + drag-and-drop board) · Task Details · My Projects · Project Details · My Progress · My Contribution · Activity History · Notifications · Profile
 
-**Team Leader** (`/leader/...`): Dashboard · Projects · Create / Edit Project · Project Details (overview, tasks, board, team, activity) · Team Management (create/edit team, change roles, remove members) · Add Member (existing student or invite new) · Task List (list + board) · Create Task · Edit Task · Task Details · Progress Dashboard · Contribution Dashboard · Activity History · Notifications · Profile
+**Team Leader** (`/leader/...`): Dashboard · Projects · Create / Edit Project · Project Details (overview, tasks, board, team, activity) · Team Management (create/edit team, change roles, remove members) · Add Member (existing student, or invite a new student with a temporary password) · Task List (list + board) · Create Task · Edit Task · Task Details · Progress Dashboard · Contribution Dashboard · Activity History · Notifications · Profile
 
 **Faculty** (`/faculty/...`): Dashboard · Teams List · Team Details · Project Monitoring (projects + pending/overdue tasks) · Project Details · Task Details · Member Progress · Evidence Review · Contribution Summary · Project Completion · Final Contribution Summary (printable, with guide remarks) · Activity History · Notifications · Profile
 

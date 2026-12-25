@@ -88,6 +88,7 @@ Public sign-up offers **Student** and **Team Leader** only, so nobody can make t
 
 - An administrator creates the first **project coordinator** (and can create faculty accounts) with the script below.
 - The coordinator then adds **faculty guides** and **review panel members** in the app (Guides & Panel, `POST /users/staff`). The coordinator sets a **temporary password** for each one and shares it with them; they can change it under *Profile → Change password*.
+- A team leader can invite a new student from *Add Member* (`POST /teams/:id/members` with `mode: "new"`). The leader sets a **temporary password** the same way and shares it; the student changes it under *Profile*.
 
 ```bash
 python -m app.scripts.create_user --role coordinator --name "Dr. Jane Doe" --email jane@college.edu --department "Computer Science" --designation "Project Coordinator"

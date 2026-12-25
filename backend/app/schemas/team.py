@@ -41,9 +41,11 @@ class MemberAdd(CamelModel):
     name: str | None = Field(default=None, max_length=120)
     email: EmailStr | None = None
     department: str = Field(default="", max_length=120)
+    # Temporary password for an invited student (mode "new"); they change it under Profile.
+    password: str | None = Field(default=None, max_length=128)
     role: str = Field(min_length=2, max_length=60)
 
-    @field_validator("user_id", "name", "email", mode="before")
+    @field_validator("user_id", "name", "email", "password", mode="before")
     @classmethod
     def _blank_is_none(cls, v):
         # The form sends the unused fields as "" (e.g. no email when adding an existing student).
@@ -55,6 +57,13 @@ class MemberAdd(CamelModel):
             raise ValueError("Choose a student to add")
         if self.mode == "new" and (not self.name or len(self.name.strip()) < 3 or not self.email):
             raise ValueError("Enter the student's full name and email")
+        if self.mode == "new":
+            p = (self.password or "").strip()
+            if len(p) < 6 or not any(c.isdigit() for c in p) or not any(c.isalpha() for c in p):
+                raise ValueError("Set a temporary password with at least 6 characters, using letters and numbers")
+            self.password = p
+        else:
+            self.password = None
         return self
 
 

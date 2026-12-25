@@ -11,17 +11,18 @@ import { Person } from '../../components/common/Avatar';
 import { EmptyState } from '../../components/common/EmptyState';
 import { MEMBER_ROLES } from '../../utils/constants';
 import { validateMember } from '../../utils/validation';
-import { isApiEnabled } from '../../services/api';
+import { TempPasswordField } from '../../components/common/TempPasswordField';
+import { makeTempPassword, isValidTempPassword } from '../../utils/tempPassword';
 
 export default function AddMember() {
   const { users, actions } = useData();
   const { teams } = useScope();
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const [v, setV] = useState({ teamId: params.get('team') || teams[0]?.id || '', mode: 'existing', userId: '', name: '', email: '', department: '', role: 'Frontend Developer' });
+  const [v, setV] = useState(() => ({ teamId: params.get('team') || teams[0]?.id || '', mode: 'existing', userId: '', name: '', email: '', department: '', password: makeTempPassword(), role: 'Frontend Developer' }));
   const [q, setQ] = useState('');
   const [errors, setErrors] = useState({});
-  const [add, pending] = useAsyncAction(actions.addMember, 'Member added to the team');
+  const [add, pending] = useAsyncAction(actions.addMember, (_t, _id, p) => (p.mode === 'new' ? `Account created for ${p.name}. Share the temporary password with them.` : 'Member added to the team'));
   const set = (k, val) => setV((s) => ({ ...s, [k]: val }));
   const team = teams.find((t) => t.id === v.teamId);
 
@@ -38,12 +39,13 @@ export default function AddMember() {
   const submit = async (e) => {
     e.preventDefault();
     const errs = validateMember(v, users.map((u) => u.email.toLowerCase()));
+    if (v.mode === 'new' && !isValidTempPassword(v.password)) errs.password = 'Use at least 6 characters with letters and numbers.';
     setErrors(errs);
     if (Object.keys(errs).length) return;
     // Send only the fields for the chosen mode (the unused ones are empty strings).
     const payload = v.mode === 'existing'
       ? { mode: 'existing', userId: v.userId, role: v.role }
-      : { mode: 'new', name: v.name.trim(), email: v.email.trim(), department: v.department.trim(), role: v.role };
+      : { mode: 'new', name: v.name.trim(), email: v.email.trim(), department: v.department.trim(), password: v.password.trim(), role: v.role };
     const ok = await add(v.teamId, payload);
     if (ok) navigate(`/leader/team?team=${v.teamId}`);
   };
@@ -102,7 +104,8 @@ export default function AddMember() {
                   <div className="col-md-6"><Field label="Full name" htmlFor="am-name" error={errors.name} className=""><input id="am-name" className={`form-control ${errors.name ? 'is-invalid' : ''}`} value={v.name} onChange={(e) => set('name', e.target.value)} /></Field></div>
                   <div className="col-md-6"><Field label="College email" htmlFor="am-email" error={errors.email} className=""><input id="am-email" type="email" className={`form-control ${errors.email ? 'is-invalid' : ''}`} value={v.email} onChange={(e) => set('email', e.target.value)} /></Field></div>
                   <div className="col-md-6"><Field label="Department" htmlFor="am-dept" optional className=""><input id="am-dept" className="form-control" value={v.department} onChange={(e) => set('department', e.target.value)} /></Field></div>
-                  <div className="col-12"><div className="tn-callout info"><i className="bi bi-info-circle" />{isApiEnabled ? <>An account is created for the student. They set their password with <strong>Forgot password</strong> on the sign-in page.</> : <>Demo mode creates the account immediately with the password <code>demo123</code>. With a backend, an invitation email would be sent instead.</>}</div></div>
+                  <div className="col-md-6"><TempPasswordField id="am-password" value={v.password} error={errors.password} hint="Share it with the student privately." className="" onChange={(p) => { setErrors((x) => ({ ...x, password: undefined })); set('password', p); }} /></div>
+                  <div className="col-12"><div className="tn-callout info"><i className="bi bi-info-circle" /><div>An account is created for the student. They sign in with this email and the temporary password, and can change it under <strong>Profile → Change password</strong>. Copy the password before you add them – it isn’t shown again.</div></div></div>
                 </div>
               )}
 
