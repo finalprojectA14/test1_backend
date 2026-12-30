@@ -57,8 +57,10 @@ def one_task_out(db: Session, task: Task) -> TaskOut:
 
 
 def user_out(user: User, viewer: User) -> UserPrivate:
-    """Phone numbers are private: only the user themself sees theirs."""
+    """Phone numbers and training consent are private: only the user themself sees theirs."""
     out = UserPrivate.model_validate(user)
     if user.id != viewer.id:
         out.phone = ""
+        out.training_consent = False
+        out.training_consent_at = None
     return out

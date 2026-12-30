@@ -14,6 +14,7 @@ import { Card } from '../../components/common/Card';
 import { Avatar } from '../../components/common/Avatar';
 import { Field } from '../../components/common/Field';
 import { Tabs } from '../../components/common/Tabs';
+import { TrainingConsentCard } from '../../components/ai/TrainingConsentCard';
 
 export default function Profile() {
   const { user, updateUser } = useAuth();
@@ -22,6 +23,7 @@ export default function Profile() {
   const toast = useToast();
   const full = usersById[user.id] || user;
   const [tab, setTab] = useState('details');
+  const isStudent = user.role === 'student' || user.role === 'leader';
   const [editing, setEditing] = useState(false);
   const [v, setV] = useState(() => ({ name: full.name, email: full.email, phone: full.phone || '', department: full.department || '', rollNo: full.rollNo || '', designation: full.designation || '', bio: full.bio || '', skillsText: (full.skills || []).join(', ') }));
   const [errors, setErrors] = useState({});
@@ -102,7 +104,8 @@ export default function Profile() {
         </div>
 
         <div className="col-lg-8">
-          <Tabs tabs={[{ value: 'details', label: 'Personal details', icon: 'bi-person' }, { value: 'security', label: 'Password', icon: 'bi-shield-lock' }]} value={tab} onChange={setTab} />
+          <Tabs tabs={[{ value: 'details', label: 'Personal details', icon: 'bi-person' }, { value: 'security', label: 'Password', icon: 'bi-shield-lock' }, ...(isStudent ? [{ value: 'privacy', label: 'Privacy', icon: 'bi-incognito' }] : [])]} value={tab} onChange={setTab} />
+          {tab === 'privacy' && isStudent && <TrainingConsentCard />}
           {tab === 'details' && (
             <Card title="Personal details" actions={!editing && <button type="button" className="btn btn-outline-primary btn-sm" onClick={() => setEditing(true)}><i className="bi bi-pencil" /> Edit profile</button>}>
               <form onSubmit={save} noValidate>

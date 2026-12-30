@@ -126,6 +126,14 @@ export const authService = {
     });
   },
 
+  /** Opt in to (or withdraw from) using one's finished project records to train the prediction models. */
+  setTrainingConsent(userId, consent) {
+    return request({
+      api: () => api.put(`/users/${userId}/training-consent`, { consent }),
+      mock: () => publicUser(mockDb.update('users', userId, { trainingConsent: consent, trainingConsentAt: new Date().toISOString() })),
+    });
+  },
+
   changePassword(userId, current, next) {
     return request({
       api: () => api.post(`/users/${userId}/password`, { current, next }),

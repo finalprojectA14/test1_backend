@@ -39,13 +39,41 @@ def synthetic_records(n_projects: int, seed: int) -> dict:
 
 
 def database_records() -> dict:
-    """Everything in the database that DATABASE_URL (backend/.env) points to."""
+    """Finished work in the database that DATABASE_URL (backend/.env) points to, from consenting students only."""
+    from sqlalchemy import select
+
     from app.ai.service import load_context
     from app.db.session import SessionLocal
+    from app.models import TeamMember, User
 
     with SessionLocal() as db:
         ctx = load_context(db)
-    return {"tasks": ctx.tasks, "users": ctx.users, "projects": ctx.projects, "reviews": ctx.reviews}
+        consent = dict(db.execute(select(User.id, User.training_consent)).all())
+        members: dict[str, set[str]] = {}
+        for team_id, user_id in db.execute(select(TeamMember.team_id, TeamMember.user_id)).all():
+            members.setdefault(team_id, set()).add(user_id)
+    records = {"tasks": ctx.tasks, "users": ctx.users, "projects": ctx.projects, "reviews": ctx.reviews}
+    kept, skipped = consenting_only(records, consent, members)
+    print(f"   database: {len(kept['projects'])} projects used, {skipped} left out (a team member hasn't agreed to training)")
+    return kept
+
+
+def consenting_only(records: dict, consent: dict[str, bool], members: dict[str, set[str]]) -> tuple[dict, int]:
+    """Keep only projects whose every team member opted in, and only those projects' tasks, reviews and members.
+
+    A project is all-or-nothing because its inputs (late ratio, overdue tasks per member…) mix every member's work.
+    """
+    projects = {pid: p for pid, p in records["projects"].items()
+                if members.get(p.get("team_id")) and all(consent.get(u) for u in members[p["team_id"]])}
+    tasks = [t for t in records["tasks"] if t["project_id"] in projects and (t["assignee_id"] is None or consent.get(t["assignee_id"]))]
+    people = {u for p in projects.values() for u in members[p["team_id"]]}
+    kept = {
+        "tasks": tasks,
+        "users": {uid: u for uid, u in records["users"].items() if uid in people},
+        "projects": projects,
+        "reviews": [r for r in records["reviews"] if r["project_id"] in projects],
+    }
+    return kept, len(records["projects"]) - len(projects)
 
 
 def task_rows(records: dict, source: str, cutoff: datetime) -> Rows:

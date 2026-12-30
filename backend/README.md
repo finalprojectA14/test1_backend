@@ -305,3 +305,9 @@ Training, data sources and the past-projects template: see [`ml/README.md`](ml/R
 (team leader), `progress_summary` (team leader and staff) or `review_feedback` (staff). Off unless
 `ANTHROPIC_API_KEY` is set; limited to `WRITING_DAILY_LIMIT` drafts per user per day. `GET /ai/status` reports
 `writing.enabled`. Setup, cost and privacy: [`deploy/WRITING_HELP.md`](../deploy/WRITING_HELP.md).
+
+### Training consent
+
+`PUT /users/:id/training-consent` (`{"consent": true|false}`, own account only) records a student's opt-in to
+having their finished project records used to retrain the prediction models. It is private (others always see
+`false`). `python -m ml.train --source db` uses only projects whose whole team opted in. Migration `0007`.

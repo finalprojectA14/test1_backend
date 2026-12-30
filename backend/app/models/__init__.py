@@ -31,6 +31,9 @@ class User(Base):
     bio: Mapped[str] = mapped_column(String(300), default="")
     skills: Mapped[list] = mapped_column(JSON, default=list)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Opt-in: the user agrees that their finished project records may train the prediction models.
+    training_consent: Mapped[bool] = mapped_column(Boolean, default=False)
+    training_consent_at: Mapped[datetime | None] = mapped_column(Timestamp)
     joined_at: Mapped[datetime] = mapped_column(Timestamp, default=utcnow)
 
 

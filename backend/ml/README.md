@@ -43,7 +43,7 @@ Data sources (repeat `--source` to combine them):
 | Source | What it is |
 |---|---|
 | `synthetic` | Made-up but realistic history (`ml/synthetic.py`), for building and testing before real data exists. |
-| `db` | Real data from the database in `backend/.env` (`DATABASE_URL`): finished tasks and projects. |
+| `db` | Real data from the database in `backend/.env` (`DATABASE_URL`): finished tasks and projects of teams whose **every member opted in** (Profile → Privacy). Other projects are left out; the report says how many. |
 | `csv:<path>` | Past projects from the department, in the template `ml/templates/past_projects.csv` (project risk only). See `ml/templates/README.md`. |
 
 Examples:
@@ -78,6 +78,8 @@ Current models (synthetic data, held-out test): task delay AUC ≈ 0.79, project
 ## Real data: privacy
 
 - Get written permission from the college and tell students what is recorded and why (see the data plan).
+- Training on database records is **opt-in**: a student agrees under Profile → Privacy and can withdraw at any time.
+  A project is used only if every member of its team agreed, because its inputs mix all members' work.
 - The models never need names: training uses only the numeric inputs above. Don't put names, roll numbers or
   emails into the spreadsheet.
 - Retrain regularly (e.g. each semester) and check the report before committing new model files.

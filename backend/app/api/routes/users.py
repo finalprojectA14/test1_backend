@@ -4,12 +4,14 @@ from sqlalchemy import func, select
 from app.api.deps import DB, CoordinatorUser, CurrentUser
 from app.core.errors import AppError
 from app.core.security import hash_password, verify_password
+from app.db.base import utcnow
 from app.models import User
 from app.schemas.common import OkResponse
 from app.schemas.user import (
     PasswordChange,
     StaffCreate,
     StaffPasswordReset,
+    TrainingConsentIn,
     UserPrivate,
     UserUpdate,
 )
@@ -80,6 +82,18 @@ def update_profile(user_id: str, body: UserUpdate, db: DB, user: CurrentUser):
     user.email = email
     user.skills = [s.strip()[:40] for s in body.skills if s.strip()]
     db.commit()
+    return user
+
+
+@router.put("/{user_id}/training-consent", response_model=UserPrivate)
+def set_training_consent(user_id: str, body: TrainingConsentIn, db: DB, user: CurrentUser):
+    """Opt in to (or withdraw from) using one's finished project records to train the prediction models."""
+    if user_id != user.id:
+        raise AppError("Only you can change your own consent.", 403)
+    if user.training_consent != body.consent:
+        user.training_consent = body.consent
+        user.training_consent_at = utcnow()
+        db.commit()
     return user
 
 

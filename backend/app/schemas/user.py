@@ -22,6 +22,12 @@ class UserPrivate(UserPublic):
     """The signed-in user's own profile."""
 
     phone: str = ""
+    training_consent: bool = False
+    training_consent_at: UTCDateTime | None = None
+
+
+class TrainingConsentIn(CamelModel):
+    consent: bool
 
 
 class UserUpdate(CamelModel):
