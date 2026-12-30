@@ -154,11 +154,12 @@ def test_upload_on_vercel_without_blob_is_refused(client, as_user, monkeypatch):
     monkeypatch.setenv("VERCEL", "1")
     assert get_settings().storage == "local"
     r = client.post("/api/tasks/k5/evidence", files=_pdf(), headers=as_user("student"))
-    assert r.status_code == 503 and "Vercel Blob" in r.json()["message"]
+    assert r.status_code == 503 and "Cloudflare R2" in r.json()["message"]
 
 
 def test_storage_settings_validation():
-    base = {"secret_key": "x" * 40, "blob_store_id": "", "blob_read_write_token": ""}
+    base = {"secret_key": "x" * 40, "blob_store_id": "", "blob_read_write_token": "", "r2_account_id": "", "r2_endpoint": "",
+            "r2_access_key_id": "", "r2_secret_access_key": "", "r2_bucket": ""}
     assert Settings(**base, storage_backend="").storage == "local"
     assert Settings(**{**base, "blob_read_write_token": "tok"}, storage_backend="").storage == "blob"
     assert Settings(**{**base, "blob_store_id": "store_1"}, storage_backend="").storage == "blob"

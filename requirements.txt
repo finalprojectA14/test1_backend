@@ -10,4 +10,5 @@ email-validator==2.4.0
 PyJWT==2.15.1
 bcrypt==5.1.0
 python-multipart==0.0.34
+boto3==1.45.10              # Cloudflare R2 file storage (S3-compatible API)
 vercel-blob==0.6.4          # private file storage (Vercel Blob)

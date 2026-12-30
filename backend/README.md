@@ -110,7 +110,13 @@ python -m app.scripts.create_user --role coordinator --name "Dr. Jane Doe" --ema
 | `MAX_UPLOAD_MB` | `10` | Maximum evidence and review file size. Use `4` on Vercel. |
 | `DATABASE_SSL` | `false` | `true` connects with TLS and verifies the server certificate and host name. Required for TiDB Cloud. |
 | `DATABASE_SSL_CA` | empty | Optional CA bundle file for `DATABASE_SSL`. Empty = the system's trusted CAs. |
-| `STORAGE_BACKEND` | auto | `local` (files in `UPLOAD_DIR`) or `blob` (private Vercel Blob store). Empty = `blob` when a Blob store is connected (`BLOB_STORE_ID` or `BLOB_READ_WRITE_TOKEN`). |
+| `STORAGE_BACKEND` | auto | `local` (files in `UPLOAD_DIR`), `r2` (Cloudflare R2 bucket) or `blob` (private Vercel Blob store). Empty = `r2` when the four `R2_*` settings are set, else `blob` when a Blob store is connected, else `local`. |
+| `R2_ACCOUNT_ID` | empty | Cloudflare account ID (builds the endpoint `https://<id>.r2.cloudflarestorage.com`). See `deploy/CLOUDFLARE_R2.md`. |
+| `R2_ACCESS_KEY_ID` | empty | R2 API token access key (Object Read & Write on the bucket). Secret. |
+| `R2_SECRET_ACCESS_KEY` | empty | R2 API token secret. Secret. |
+| `R2_BUCKET` | empty | Bucket name, e.g. `tasknest-files`. |
+| `R2_ENDPOINT` | empty | Optional: another S3-compatible endpoint instead of Cloudflare (local testing). |
+| `R2_PREFIX` | `tasknest` | Folder inside the bucket. |
 | `BLOB_STORE_ID` | empty | Set by Vercel when a Blob store is connected (OIDC sign-in, the default). |
 | `BLOB_READ_WRITE_TOKEN` | empty | Set by Vercel if you connect with the read-write token option. Secret. |
 | `BLOB_PREFIX` | `tasknest` | Folder inside the Blob store. |

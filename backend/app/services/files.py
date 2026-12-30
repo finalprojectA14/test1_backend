@@ -1,17 +1,22 @@
 """Evidence and review file storage.
 
-Two backends, chosen by settings.storage:
+Three backends, chosen by settings.storage:
   * "local" – files on disk under UPLOAD_DIR (Docker / a normal server).
-  * "blob"  – a private Vercel Blob store (Vercel hosting, where the disk is read-only).
+  * "r2"    – a private Cloudflare R2 bucket, through R2's S3-compatible API.
+  * "blob"  – a private Vercel Blob store.
+
+When R2 is in use and a Blob store is still connected, files uploaded before the switch are read from
+(and deleted in) Blob if R2 doesn't have them, so moving to R2 needs no copy step.
 
 Either way a file is identified by a relative key "<folder>/<random>.<ext>" stored in the database;
 the user's filename is never used in the key. Downloads always go through the API's permission checks
-(blobs are private, so their URLs are never handed to the browser).
+(stored objects are private, so their URLs are never handed to the browser).
 """
 import logging
 import mimetypes
 import shutil
 import uuid
+from functools import lru_cache
 from pathlib import Path, PurePath
 from urllib.parse import quote
 
@@ -46,8 +51,8 @@ def review_folder(review_id: str) -> str:
 def _blob():
     """Imported lazily so the local/Docker setup never needs the vercel-blob package."""
     try:
-        from vercel.blob import sync as blob_sync
         from vercel.blob import errors as blob_errors
+        from vercel.blob import sync as blob_sync
     except ImportError as exc:  # pragma: no cover - configuration error
         raise AppError("File storage is not available on this server.", 503) from exc
     return blob_sync, blob_errors
@@ -84,7 +89,81 @@ class VercelHeadersMiddleware:
         await self.app(scope, receive, send)
 
 
+# ---------------------------------------------------------------- Cloudflare R2 helpers
+
+@lru_cache
+def _r2_client(endpoint: str, key_id: str, secret: str):
+    """One S3 client per configuration. boto3 is imported lazily (only needed when R2 is used)."""
+    try:
+        import boto3
+        from botocore.config import Config
+    except ImportError as exc:  # pragma: no cover - configuration error
+        raise AppError("File storage is not available on this server.", 503) from exc
+    return boto3.client(
+        "s3", endpoint_url=endpoint, aws_access_key_id=key_id, aws_secret_access_key=secret, region_name="auto",
+        config=Config(signature_version="s3v4", connect_timeout=5, read_timeout=20, retries={"max_attempts": 3, "mode": "standard"}),
+    )
+
+
+def _r2():
+    settings = get_settings()
+    from botocore.exceptions import BotoCoreError, ClientError
+
+    client = _r2_client(settings.r2_endpoint_url, settings.r2_access_key_id.strip(), settings.r2_secret_access_key.strip())
+    return client, settings.r2_bucket.strip(), (BotoCoreError, ClientError)
+
+
+def _r2_key(rel: str) -> str:
+    return f"{get_settings().r2_prefix.strip('/')}/{rel}"
+
+
+def _r2_missing(exc: Exception) -> bool:
+    code = getattr(exc, "response", {}).get("Error", {}).get("Code", "")
+    return code in ("NoSuchKey", "404", "NotFound")
+
+
+def _blob_get(rel: str) -> bytes | None:
+    """Read a file from Vercel Blob; None if it isn't there."""
+    blob_sync, blob_errors = _blob()
+    try:
+        return blob_sync.get_blob(_blob_key(rel), access="private").body
+    except blob_errors.BlobNotFoundError:
+        return None
+    except blob_errors.BlobError as exc:
+        log.warning("Blob download failed: %s", exc)
+        raise AppError("The file could not be loaded. Please try again.", 502) from exc
+
+
+def _blob_delete(rel: str) -> None:
+    blob_sync, blob_errors = _blob()
+    try:
+        blob_sync.delete_blob(_blob_key(rel))
+    except blob_errors.BlobError as exc:
+        log.warning("Blob delete failed for %s: %s", rel, exc)
+
+
+def _blob_delete_folder(folder: str) -> None:
+    blob_sync, blob_errors = _blob()
+    try:
+        keys = [b.pathname for b in blob_sync.query_blobs(prefix=_blob_folder_prefix(folder))]
+        if keys:
+            blob_sync.delete_blob(keys)
+    except blob_errors.BlobError as exc:
+        log.warning("Blob folder delete failed for %s: %s", folder, exc)
+
+
 # ---------------------------------------------------------------- public API
+
+async def _read_limited(upload: UploadFile, limit: int, too_big: AppError) -> bytes:
+    data = bytearray()
+    while chunk := await upload.read(CHUNK):
+        data.extend(chunk)
+        if len(data) > limit:
+            raise too_big
+    if not data:
+        raise AppError("The file is empty.", 400)
+    return bytes(data)
+
 
 async def save_upload(folder: str, upload: UploadFile) -> tuple[str, str, int, str]:
     """Validate and store an upload. Returns (display_name, relative_key, size, content_type).
@@ -97,24 +176,28 @@ async def save_upload(folder: str, upload: UploadFile) -> tuple[str, str, int, s
     if ext not in ALLOWED_EXTENSIONS:
         raise AppError(f"Files of type '{ext or 'unknown'}' are not allowed.", 415)
     if settings.storage == "local" and settings.on_vercel:
-        raise AppError("File uploads need Vercel Blob storage. Connect a Blob store to the Vercel project.", 503)
+        raise AppError("File uploads need cloud storage on Vercel. Configure Cloudflare R2 (or connect a Vercel Blob store).", 503)
     limit = settings.max_upload_mb * 1024 * 1024
     too_big = AppError(f"The file is larger than {settings.max_upload_mb} MB.", 413)
     rel = f"{folder}/{uuid.uuid4().hex}{ext}"
     content_type = mimetypes.guess_type(name)[0] or "application/octet-stream"
 
+    if settings.storage == "r2":
+        data = await _read_limited(upload, limit, too_big)
+        client, bucket, r2_errors = _r2()
+        try:
+            await run_in_threadpool(client.put_object, Bucket=bucket, Key=_r2_key(rel), Body=data, ContentType=content_type)
+        except r2_errors as exc:
+            log.warning("R2 upload failed: %s", exc)
+            raise AppError("The file could not be stored. Please try again.", 502) from exc
+        return name, rel, len(data), content_type
+
     if settings.storage == "blob":
-        data = bytearray()
-        while chunk := await upload.read(CHUNK):
-            data.extend(chunk)
-            if len(data) > limit:
-                raise too_big
-        if not data:
-            raise AppError("The file is empty.", 400)
+        data = await _read_limited(upload, limit, too_big)
         blob_sync, blob_errors = _blob()
         try:
             await run_in_threadpool(
-                blob_sync.put_blob, _blob_key(rel), bytes(data), access="private",
+                blob_sync.put_blob, _blob_key(rel), data, access="private",
                 content_type=content_type, content_length=len(data),
             )
         except blob_errors.BlobError as exc:
@@ -161,17 +244,25 @@ def file_response(rel: str, *, filename: str, media_type: str, inline: bool = Fa
     """Send a stored file to the browser (after the caller has checked permissions)."""
     disposition = "inline" if inline else "attachment"
     headers = {"X-Content-Type-Options": "nosniff"}
-    if get_settings().storage == "blob":
-        blob_sync, blob_errors = _blob()
-        try:
-            result = blob_sync.get_blob(_blob_key(rel), access="private")
-        except blob_errors.BlobNotFoundError as exc:
-            raise AppError("The file is missing on the server.", 404) from exc
-        except blob_errors.BlobError as exc:
-            log.warning("Blob download failed: %s", exc)
-            raise AppError("The file could not be loaded. Please try again.", 502) from exc
+    settings = get_settings()
+    if settings.storage in ("r2", "blob"):
+        body = None
+        if settings.storage == "r2":
+            client, bucket, r2_errors = _r2()
+            try:
+                body = client.get_object(Bucket=bucket, Key=_r2_key(rel))["Body"].read()
+            except r2_errors as exc:
+                if not _r2_missing(exc):
+                    log.warning("R2 download failed: %s", exc)
+                    raise AppError("The file could not be loaded. Please try again.", 502) from exc
+            if body is None and settings.blob_connected:
+                body = _blob_get(rel)  # uploaded before the move to R2
+        else:
+            body = _blob_get(rel)
+        if body is None:
+            raise AppError("The file is missing on the server.", 404)
         headers["Content-Disposition"] = _content_disposition(disposition, filename)
-        return Response(content=result.body, media_type=media_type, headers=headers)
+        return Response(content=body, media_type=media_type, headers=headers)
     path = absolute_path(rel)
     if not path.is_file():
         raise AppError("The file is missing on the server.", 404)
@@ -182,12 +273,18 @@ def delete_file(rel: str | None) -> None:
     """Best effort: a failure here must never undo a database change that already committed."""
     if not rel:
         return
-    if get_settings().storage == "blob":
-        blob_sync, blob_errors = _blob()
+    settings = get_settings()
+    if settings.storage == "r2":
+        client, bucket, r2_errors = _r2()
         try:
-            blob_sync.delete_blob(_blob_key(rel))
-        except blob_errors.BlobError as exc:
-            log.warning("Blob delete failed for %s: %s", rel, exc)
+            client.delete_object(Bucket=bucket, Key=_r2_key(rel))
+        except r2_errors as exc:
+            log.warning("R2 delete failed for %s: %s", rel, exc)
+        if settings.blob_connected:
+            _blob_delete(rel)
+        return
+    if settings.storage == "blob":
+        _blob_delete(rel)
         return
     try:
         absolute_path(rel).unlink(missing_ok=True)
@@ -198,14 +295,21 @@ def delete_file(rel: str | None) -> None:
 def delete_task_folder(folder: str) -> None:
     """Remove every stored file of a task (or of a review folder). Best effort."""
     settings = get_settings()
-    if settings.storage == "blob":
-        blob_sync, blob_errors = _blob()
+    if settings.storage == "r2":
+        client, bucket, r2_errors = _r2()
+        prefix = _r2_key(folder).rstrip("/") + "/"
         try:
-            keys = [b.pathname for b in blob_sync.query_blobs(prefix=_blob_folder_prefix(folder))]
-            if keys:
-                blob_sync.delete_blob(keys)
-        except blob_errors.BlobError as exc:
-            log.warning("Blob folder delete failed for %s: %s", folder, exc)
+            for page in client.get_paginator("list_objects_v2").paginate(Bucket=bucket, Prefix=prefix):
+                keys = [{"Key": o["Key"]} for o in page.get("Contents", [])]
+                if keys:  # at most 1000 per page, the delete_objects limit
+                    client.delete_objects(Bucket=bucket, Delete={"Objects": keys, "Quiet": True})
+        except r2_errors as exc:
+            log.warning("R2 folder delete failed for %s: %s", folder, exc)
+        if settings.blob_connected:
+            _blob_delete_folder(folder)
+        return
+    if settings.storage == "blob":
+        _blob_delete_folder(folder)
         return
     path = settings.upload_path / folder
     if path.is_dir() and path.resolve().parent == settings.upload_path.resolve():

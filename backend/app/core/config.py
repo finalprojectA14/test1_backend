@@ -25,14 +25,22 @@ class Settings(BaseSettings):
     # DATABASE_SSL_CA: optional path to a CA bundle; empty = the system's trusted CAs.
     database_ssl: bool = False
     database_ssl_ca: str = ""
-    # File storage: "local" (UPLOAD_DIR on disk) or "blob" (Vercel Blob, private store).
-    # Empty = "blob" when a Blob store is connected (BLOB_STORE_ID or BLOB_READ_WRITE_TOKEN), otherwise "local".
+    # File storage: "local" (UPLOAD_DIR on disk), "r2" (Cloudflare R2 bucket) or "blob" (Vercel Blob).
+    # Empty = "r2" when R2 is configured, else "blob" when a Blob store is connected, otherwise "local".
     # Vercel sets these when a Blob store is connected to the project: BLOB_STORE_ID (OIDC, the default)
     # and/or BLOB_READ_WRITE_TOKEN (when the read-write token option is chosen).
     storage_backend: str = ""
     blob_store_id: str = ""
     blob_read_write_token: str = ""
     blob_prefix: str = "tasknest"
+    # Cloudflare R2 (S3-compatible API). Create an R2 API token with "Object Read & Write" on the bucket.
+    # R2_ENDPOINT is optional: by default https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com.
+    r2_account_id: str = ""
+    r2_access_key_id: str = ""
+    r2_secret_access_key: str = ""
+    r2_bucket: str = ""
+    r2_endpoint: str = ""
+    r2_prefix: str = "tasknest"
     frontend_url: str = "http://localhost:5173"
     bcrypt_rounds: int = 12
     # Optional SMTP for password-reset emails (Python's built-in smtplib; no extra dependency).
@@ -67,7 +75,18 @@ class Settings(BaseSettings):
         choice = self.storage_backend.strip().lower()
         if choice:
             return choice
+        if self.r2_connected:
+            return "r2"
         return "blob" if self.blob_connected else "local"
+
+    @property
+    def r2_connected(self) -> bool:
+        return all(v.strip() for v in (self.r2_access_key_id, self.r2_secret_access_key, self.r2_bucket)) and bool(
+            self.r2_account_id.strip() or self.r2_endpoint.strip())
+
+    @property
+    def r2_endpoint_url(self) -> str:
+        return self.r2_endpoint.strip() or f"https://{self.r2_account_id.strip()}.r2.cloudflarestorage.com"
 
     @property
     def blob_connected(self) -> bool:
@@ -81,8 +100,10 @@ class Settings(BaseSettings):
     def check_production_safety(self) -> None:
         if self.is_production and self.secret_key == PLACEHOLDER_SECRET:
             raise RuntimeError("Refusing to start in production with the placeholder SECRET_KEY. Set SECRET_KEY in the environment.")
-        if self.storage not in ("local", "blob"):
-            raise RuntimeError("STORAGE_BACKEND must be 'local' or 'blob'.")
+        if self.storage not in ("local", "blob", "r2"):
+            raise RuntimeError("STORAGE_BACKEND must be 'local', 'r2' or 'blob'.")
+        if self.storage == "r2" and not self.r2_connected:
+            raise RuntimeError("STORAGE_BACKEND=r2 needs R2_ACCOUNT_ID (or R2_ENDPOINT), R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_BUCKET.")
         if self.storage == "blob" and not self.blob_connected:
             raise RuntimeError("STORAGE_BACKEND=blob needs a connected Blob store (BLOB_STORE_ID or BLOB_READ_WRITE_TOKEN).")
 

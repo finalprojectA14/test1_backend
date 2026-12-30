@@ -1,4 +1,4 @@
-# Hosting TaskNest on Vercel (TiDB Cloud + Vercel Blob)
+# Hosting TaskNest on Vercel (TiDB Cloud + Cloudflare R2 or Vercel Blob)
 
 This puts the whole app on one Vercel URL:
 
@@ -7,7 +7,7 @@ This puts the whole app on one Vercel URL:
 | React frontend | Vercel static hosting (built with `npm run build:vercel`) |
 | FastAPI backend | One Vercel Python function, `api/index.py`, serving every `/api/*` request |
 | MySQL database | **TiDB Cloud Starter** (free, MySQL-compatible, TLS required) |
-| Evidence and review files | **Vercel Blob**, a *private* store. Files are only served through the API's permission checks. |
+| Evidence and review files | **Cloudflare R2** (private bucket, 10 GB free – see [CLOUDFLARE_R2.md](CLOUDFLARE_R2.md)) or **Vercel Blob** (private store). Files are only served through the API's permission checks. |
 
 The frontend calls the API on the same origin (`/api`), so the browser needs no CORS setup.
 
@@ -19,7 +19,7 @@ GitHub Pages keeps serving the **demo** version. Nothing about it changes.
 |---|---|
 | `vercel.json` | Build command, output folder, the `/api/*` → function rewrite, the single-page-app fallback, asset caching |
 | `api/index.py` | Function entry point. Loads `backend/app/main.py`. |
-| `requirements.txt` (repo root) | Python packages for the function: runtime only, plus `vercel-blob` |
+| `requirements.txt` (repo root) | Python packages for the function: runtime only, plus `boto3` (R2) and `vercel-blob` |
 | `.python-version` | Requests Python 3.13 |
 | `.vercelignore` | Keeps local files (`backend/.env`, virtualenv, uploads) out of uploads to Vercel |
 | `package.json` → `build:vercel` | Builds the frontend with `VITE_API_BASE_URL=/api` and a 4 MB upload limit |
@@ -117,7 +117,12 @@ Don't seed demo data into a database real students will use. The demo passwords 
 
 File uploads don't work until step 4 is done; everything else already does.
 
-## Step 4 – Create the Blob store
+## Step 4 – File storage
+
+**Recommended: Cloudflare R2** (more free space). Follow [CLOUDFLARE_R2.md](CLOUDFLARE_R2.md), then continue with step 5.
+
+**Or Vercel Blob:**
+
 
 1. In the project, open **Storage → Create Database → Blob → Continue**.
 2. Set access to **Private**. TaskNest stores files with private access; a public store won't work.
@@ -153,7 +158,7 @@ Changes take effect only after a new deployment: **Deployments → ⋯ → Redep
 1. Open `https://YOUR-PROJECT.vercel.app/api/health`. It should show `{"status":"ok","database":"up"}`.
    - If it shows `"database":"down"`, check `DATABASE_URL`, check `DATABASE_SSL=true`, and check that the TiDB cluster allows public connections.
 2. Open `https://YOUR-PROJECT.vercel.app`. The top bar should say **Live API**, not Demo data. Sign in as the coordinator.
-3. Upload a small PDF to a review and open it again. That confirms the Blob store is connected.
+3. Upload a small PDF to a review and open it again. That confirms file storage (R2 or Blob) works.
 
 ## Updating
 
@@ -172,7 +177,8 @@ alembic upgrade head
 | `/api/...` returns 500 and the function log says `SECRET_KEY must be at least 32 characters` | `SECRET_KEY` is missing or too short. |
 | Log: `Refusing to start in production with the placeholder SECRET_KEY` | Set your own `SECRET_KEY`. |
 | Log: `STORAGE_BACKEND=blob needs a connected Blob store` | Connect the Blob store to the project (step 4) and redeploy. |
-| Upload says *File uploads need Vercel Blob storage* | The Blob store isn't connected for this environment (Production / Preview). Connect it and redeploy. |
+| Upload says *File uploads need cloud storage on Vercel* | Neither R2 nor a Blob store is configured for this environment (Production / Preview). Add the `R2_*` settings (or connect Blob) and redeploy. |
+| Log: `STORAGE_BACKEND=r2 needs …` / R2 upload errors | See the troubleshooting table in [CLOUDFLARE_R2.md](CLOUDFLARE_R2.md). |
 | Upload fails with *The file could not be stored* | Check the Blob store is **Private** and connected, and that OIDC is on (step 4). The function log shows the exact error. |
 | Upload fails with `413` or a Vercel *payload too large* page | The file is over 4 MB. |
 | `/api/health` says `"database":"down"` | Wrong `DATABASE_URL` or password, `DATABASE_SSL` not `true`, or TiDB blocks the connection. |
@@ -184,8 +190,9 @@ alembic upgrade head
 Tested in this repository:
 - The full backend test suite (77 tests) passes on MySQL 8 and on **TiDB 8.5** (a local TiDB server in Docker), including running every migration from scratch. Seeding also works on TiDB.
 - TLS: with `DATABASE_SSL=true` the connection is encrypted and the server certificate and host name are verified. An untrusted certificate is refused.
+- The Cloudflare R2 code path is tested with real S3 API requests against a local S3-compatible server (moto): upload, download with permission checks, delete, folder delete, missing files, storage errors, and reading files left in Vercel Blob after the switch.
 - The Vercel Blob code path is tested against an in-memory stand-in for the Blob service: upload, download (with permission checks), delete, deleting a whole task or review folder, missing files, and service errors.
 - Vercel's default OIDC connection: with the real `vercel-blob` SDK, a request carrying the `x-vercel-oidc-token` header resolves to OIDC credentials for the store in `BLOB_STORE_ID`.
 - The Vercel build (`npm run build:vercel`) was served with `api/index.py` installed from the root `requirements.txt` only. The 41-step live-API browser test passed through same-origin `/api`. A 4.5 MB upload was refused and a 3 MB upload accepted.
 
-Not tested, because it needs your accounts: a real Vercel deployment, a real TiDB Cloud cluster, and a real Blob store. Step 6 checks all three.
+Not tested, because it needs your accounts: a real Vercel deployment, a real TiDB Cloud cluster, a real R2 bucket and a real Blob store. Step 6 checks all three.
