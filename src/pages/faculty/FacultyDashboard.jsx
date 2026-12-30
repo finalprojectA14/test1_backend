@@ -14,6 +14,7 @@ import { BarChart } from '../../components/charts/BarChart';
 import { TaskTable } from '../../components/tasks/TaskTable';
 import { taskStats, upcomingDeadlines, projectHealth } from '../../utils/progress';
 import { greeting } from '../../utils/greeting';
+import { ProjectRiskCard } from '../../components/ai/ProjectRiskCard';
 
 export default function FacultyDashboard() {
   useDocumentTitle('Faculty dashboard');
@@ -67,6 +68,7 @@ export default function FacultyDashboard() {
           </Card>
         </div>
         <div className="col-xl-5">
+          <ProjectRiskCard />
           <Card title="Teams at a glance" flush actions={<Link to="/faculty/teams" className="btn btn-light btn-sm">All teams</Link>}>
             <ul className="tn-list">
               {teams.map((t) => {

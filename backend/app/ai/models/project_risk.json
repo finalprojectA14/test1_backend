@@ -1,0 +1,69 @@
+{
+  "name": "project_risk",
+  "version": 1,
+  "trained_at": "2026-12-30T16:23:22Z",
+  "data_kind": "synthetic",
+  "sources": {
+    "synthetic": 900
+  },
+  "rows": 900,
+  "positive_rate": 0.2667,
+  "features": [
+    "planned_weeks",
+    "team_size",
+    "elapsed",
+    "has_task_data",
+    "completion_ratio",
+    "late_ratio",
+    "overdue_open_per_member",
+    "has_review",
+    "review_pct"
+  ],
+  "mean": [
+    12.933333,
+    3.936667,
+    0.49596,
+    1.0,
+    0.779076,
+    0.316487,
+    0.145222,
+    1.0,
+    0.698202
+  ],
+  "scale": [
+    1.95505,
+    0.832259,
+    0.161938,
+    1.0,
+    0.15562,
+    0.216906,
+    0.247354,
+    1.0,
+    0.144462
+  ],
+  "coef": [
+    -0.225532,
+    0.076869,
+    0.038943,
+    0.0,
+    -0.025011,
+    1.052716,
+    0.241915,
+    0.0,
+    -0.864924
+  ],
+  "intercept": -1.572567,
+  "thresholds": {
+    "medium": 0.32,
+    "high": 0.6
+  },
+  "metrics": {
+    "testRows": 180,
+    "auc": 0.876,
+    "brier": 0.1341,
+    "brierBaseline": 0.2031,
+    "accuracy": 0.806,
+    "precisionAtMedium": 0.583,
+    "recallAtMedium": 0.686
+  }
+}

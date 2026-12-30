@@ -283,3 +283,18 @@ backend/
 ```
 
 The demo seed (`app/seed/seed_data.json`) is generated from the frontend's sample data with `node backend/app/seed/export_seed.mjs`, run from the repository root. Dates are shifted at load time so deadlines stay relative to today.
+
+## Prediction models
+
+Task delay risk, project risk and suggested assignees come from small models trained in `backend/ml`
+(scikit-learn, offline) and shipped as JSON in `app/ai/models`. The API evaluates them in plain Python.
+Endpoints (signed in; results limited to what the user can see):
+
+| Endpoint | Who | Returns |
+|---|---|---|
+| `GET /ai/status` | everyone | Which models are loaded, training data kind (`synthetic` / `real` / `mixed`), test scores |
+| `GET /ai/task-risk[?projectId=]` | everyone | Open tasks: `probability` (0–100), `level` (`low` / `medium` / `high` / `overdue`), `reasons` |
+| `GET /ai/project-risk` | everyone | Active projects: `probability`, `level`, `reasons` |
+| `POST /ai/assignee-suggestions` | team leader | Team members ranked by `onTimeProbability` for a draft task |
+
+Training, data sources and the past-projects template: see [`ml/README.md`](ml/README.md).

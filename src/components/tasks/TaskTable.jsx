@@ -6,10 +6,13 @@ import { subtaskProgress } from '../../utils/progress';
 import { StatusBadge, PriorityBadge } from '../common/Badges';
 import { Person } from '../common/Avatar';
 import { ProgressBar } from '../common/Progress';
+import { RiskBadge } from '../ai/RiskBadge';
+import { useAi } from '../../context/AiContext';
 
 /** Responsive task table (stacks into cards on phones). */
 export function TaskTable({ tasks, showAssignee = true, showProject = true, onEdit, onDelete }) {
   const { usersById, projectsById } = useData();
+  const { taskRisk } = useAi();
   const base = useRoleBase();
   const navigate = useNavigate();
   const hasActions = onEdit || onDelete;
@@ -45,7 +48,7 @@ export function TaskTable({ tasks, showAssignee = true, showProject = true, onEd
                     {t.effectiveStatus !== 'Completed' && <div className={`small-xs ${t.effectiveStatus === 'Overdue' ? 'text-danger' : 'tn-muted'}`}>{relativeDue(t.deadline)}</div>}
                   </div>
                 </td>
-                <td data-label="Status"><StatusBadge status={t.effectiveStatus} /></td>
+                <td data-label="Status"><StatusBadge status={t.effectiveStatus} />{t.effectiveStatus !== 'Overdue' && t.effectiveStatus !== 'Completed' && <div className="mt-1"><RiskBadge risk={taskRisk[t.id]} /></div>}</td>
                 <td data-label="Subtasks">
                   {sp.total ? (
                     <div style={{ minWidth: 110 }}>

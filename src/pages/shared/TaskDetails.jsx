@@ -18,6 +18,7 @@ import { ActivityTimeline } from '../../components/common/ActivityTimeline';
 import { SubtaskList } from '../../components/tasks/SubtaskList';
 import { CommentSection } from '../../components/tasks/CommentSection';
 import { EvidenceSection } from '../../components/tasks/EvidenceSection';
+import { TaskRiskCard } from '../../components/ai/TaskRiskCard';
 
 const SETTABLE = ['To Do', 'In Progress', 'Completed', 'Blocked'];
 
@@ -141,6 +142,7 @@ export default function TaskDetails() {
         </div>
 
         <div className="col-xl-4">
+          {status !== 'Completed' && <TaskRiskCard task={task} />}
           <Card title="Details" className="mb-4">
             <dl className="tn-dl">
               <dt>Assigned to</dt>

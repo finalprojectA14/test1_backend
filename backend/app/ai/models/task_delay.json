@@ -1,0 +1,77 @@
+{
+  "name": "task_delay",
+  "version": 1,
+  "trained_at": "2026-12-30T16:23:22Z",
+  "data_kind": "synthetic",
+  "sources": {
+    "synthetic": 9291
+  },
+  "rows": 9291,
+  "positive_rate": 0.3171,
+  "features": [
+    "planned_days_log",
+    "priority_high",
+    "priority_low",
+    "subtasks",
+    "dependencies",
+    "open_dependencies",
+    "unassigned",
+    "assignee_open_tasks",
+    "assignee_history_log",
+    "assignee_on_time_rate",
+    "skill_match"
+  ],
+  "mean": [
+    2.219376,
+    0.292003,
+    0.204714,
+    2.669142,
+    0.427188,
+    0.231407,
+    0.039393,
+    0.749543,
+    1.087401,
+    0.746309,
+    0.445593
+  ],
+  "scale": [
+    0.475556,
+    0.454684,
+    0.403493,
+    1.985551,
+    0.722018,
+    0.517738,
+    0.194528,
+    0.95762,
+    0.774614,
+    0.155618,
+    0.497031
+  ],
+  "coef": [
+    -0.354901,
+    -0.161245,
+    0.252057,
+    0.228318,
+    -0.085207,
+    0.7575,
+    0.258395,
+    0.385825,
+    -0.149576,
+    -0.654081,
+    -0.331929
+  ],
+  "intercept": -0.962065,
+  "thresholds": {
+    "medium": 0.38,
+    "high": 0.6
+  },
+  "metrics": {
+    "testRows": 1757,
+    "auc": 0.787,
+    "brier": 0.1688,
+    "brierBaseline": 0.2202,
+    "accuracy": 0.752,
+    "precisionAtMedium": 0.617,
+    "recallAtMedium": 0.593
+  }
+}

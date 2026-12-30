@@ -16,6 +16,7 @@ import { DonutChart } from '../../components/charts/DonutChart';
 import { taskStats, upcomingDeadlines, teamContribution } from '../../utils/progress';
 import { STATUS_META } from '../../utils/constants';
 import { greeting } from '../../utils/greeting';
+import { ProjectRiskCard } from '../../components/ai/ProjectRiskCard';
 
 export default function LeaderDashboard() {
   useDocumentTitle('Leader dashboard');
@@ -76,6 +77,7 @@ export default function LeaderDashboard() {
           </Card>
         </div>
         <div className="col-xl-4">
+          <ProjectRiskCard />
           <Card title="Task status" subtitle="Active projects" className="h-100">
             <DonutChart size={150} segments={['Completed', 'In Progress', 'To Do', 'Blocked', 'Overdue'].map((s) => ({ label: s, value: activeTasks.filter((t) => t.effectiveStatus === s).length, color: STATUS_META[s].color }))} centerSub="tasks" />
           </Card>

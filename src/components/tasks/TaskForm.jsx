@@ -5,6 +5,7 @@ import { validateTask } from '../../utils/validation';
 import { daysFromNow, uid } from '../../utils/helpers';
 import { Field } from '../common/Field';
 import { StatusBadge } from '../common/Badges';
+import { AssigneeSuggestions } from '../ai/AssigneeSuggestions';
 
 const SETTABLE_STATUSES = ['To Do', 'In Progress', 'Completed', 'Blocked'];
 
@@ -102,6 +103,11 @@ export function TaskForm({ initial, projects, onSubmit, onCancel, submitLabel = 
               <input id="tf-deadline" type="date" className={`form-control ${errors.deadline ? 'is-invalid' : ''}`} value={v.deadline} onChange={(e) => set('deadline', e.target.value)} />
             </Field>
           </div>
+          {!isEdit && !v.assigneeId && (
+            <div className="col-12">
+              <AssigneeSuggestions values={v} onPick={(id) => set('assigneeId', id)} />
+            </div>
+          )}
           <div className="col-md-6">
             <span className="form-label d-block">Priority</span>
             <div className="tn-segmented" role="radiogroup" aria-label="Priority">

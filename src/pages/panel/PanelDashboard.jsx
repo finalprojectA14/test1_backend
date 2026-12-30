@@ -11,6 +11,7 @@ import { UpcomingReviews } from '../../components/reviews/UpcomingReviews';
 import { taskStats, projectHealth } from '../../utils/progress';
 import { relativeDue } from '../../utils/helpers';
 import { greeting } from '../../utils/greeting';
+import { ProjectRiskCard } from '../../components/ai/ProjectRiskCard';
 
 export default function PanelDashboard() {
   useDocumentTitle('Panel dashboard');
@@ -72,6 +73,7 @@ export default function PanelDashboard() {
           </Card>
         </div>
         <div className="col-xl-5">
+          <ProjectRiskCard />
           <Card title="Upcoming reviews" flush actions={<Link to="/panel/reviews" className="btn btn-light btn-sm">View all</Link>}>
             <UpcomingReviews reviews={reviews} base="/panel" />
           </Card>
