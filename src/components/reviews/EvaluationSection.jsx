@@ -11,6 +11,7 @@ import { canEditEvaluation } from '../../utils/permissions';
 import { projectGuideId } from '../../utils/guides';
 import { findEvaluation, scoreStats } from '../../utils/reviews';
 import { formatDateTime, pct } from '../../utils/helpers';
+import { AiWriteButton } from '../ai/AiWriteButton';
 
 const EMPTY_TEXT = {
   panel: 'This panel member has not entered marks or comments yet.',
@@ -163,6 +164,9 @@ function EvaluationModal({ open, onClose, review, team, section, evaluatorId, ti
           </div>
         ))}
         <Field label="Comments" htmlFor="ev-comments" error={errors.comments} optional className="mb-0 mt-3">
+          <div className="d-flex justify-content-end mb-2">
+            <AiWriteButton label="Polish notes with AI" disabled={comments.trim().length < 10} request={() => ({ kind: 'review_feedback', reviewId: review.id, text: comments })} onDraft={setComments} />
+          </div>
           <textarea id="ev-comments" className={`form-control ${errors.comments ? 'is-invalid' : ''}`} rows={4} maxLength={3000} value={comments} onChange={(e) => setComments(e.target.value)} placeholder="Feedback on the work, the presentation and the demo." />
         </Field>
       </form>

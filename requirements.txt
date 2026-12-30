@@ -11,4 +11,5 @@ PyJWT==2.15.1
 bcrypt==5.1.0
 python-multipart==0.0.34
 boto3==1.45.10              # Cloudflare R2 file storage (S3-compatible API)
+anthropic==2.25.0           # Writing help (Claude API); off unless ANTHROPIC_API_KEY is set
 vercel-blob==0.6.4          # private file storage (Vercel Blob)

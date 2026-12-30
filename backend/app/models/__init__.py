@@ -324,3 +324,15 @@ TASK_LOAD_OPTIONS = (
     selectinload(Task.comments),
     selectinload(Task.dependency_links),
 )
+
+
+class AiUsage(Base):
+    """Writing-help drafts per user per day, for the daily limit."""
+
+    __tablename__ = "ai_usage"
+    __table_args__ = (UniqueConstraint("user_id", "day", name="uq_ai_usage_user_day"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    day: Mapped[date] = mapped_column(Date)
+    count: Mapped[int] = mapped_column(Integer, default=0)

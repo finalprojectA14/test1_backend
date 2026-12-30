@@ -298,3 +298,10 @@ Endpoints (signed in; results limited to what the user can see):
 | `POST /ai/assignee-suggestions` | team leader | Team members ranked by `onTimeProbability` for a draft task |
 
 Training, data sources and the past-projects template: see [`ml/README.md`](ml/README.md).
+
+### Writing help
+
+`POST /ai/write` asks Claude (Anthropic API, `anthropic` SDK) for a draft: `kind` is `task_description`
+(team leader), `progress_summary` (team leader and staff) or `review_feedback` (staff). Off unless
+`ANTHROPIC_API_KEY` is set; limited to `WRITING_DAILY_LIMIT` drafts per user per day. `GET /ai/status` reports
+`writing.enabled`. Setup, cost and privacy: [`deploy/WRITING_HELP.md`](../deploy/WRITING_HELP.md).

@@ -11,4 +11,6 @@ export const aiService = {
   taskRisk: () => call(() => api.get('/ai/task-risk')),
   projectRisk: () => call(() => api.get('/ai/project-risk')),
   assigneeSuggestions: (values) => call(() => api.post('/ai/assignee-suggestions', values)),
+  /** Writing help (Claude): { kind, projectId?, reviewId?, title?, text? } → { text, truncated, remainingToday }. */
+  write: (values) => call(() => api.post('/ai/write', values, { timeout: 90000 })),
 };

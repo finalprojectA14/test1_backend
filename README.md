@@ -215,6 +215,8 @@ Page → DataContext action → service (e.g. taskService.create) → request({ 
 | activityService | `GET /activities` |
 | progressService | `GET /progress/projects/:id`, `GET /progress/projects/:id/contribution`, `GET /progress/members/:id` |
 
+**Writing help (live API, optional):** AI drafts of task descriptions, progress summaries and review feedback via the Claude API – see [`deploy/WRITING_HELP.md`](deploy/WRITING_HELP.md).
+
 **Prediction models (live API):** task delay risk, project risk and suggested assignees, trained in `backend/ml` – see [`backend/ml/README.md`](backend/ml/README.md).
 
 **Deployment:** see [`deploy/DEPLOYMENT.md`](deploy/DEPLOYMENT.md) for Docker Compose, hosting platforms and connecting this GitHub Pages site to a hosted API, and [`deploy/VERCEL.md`](deploy/VERCEL.md) for hosting on Vercel with TiDB Cloud and Vercel Blob.

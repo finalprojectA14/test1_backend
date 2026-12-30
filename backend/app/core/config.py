@@ -41,6 +41,10 @@ class Settings(BaseSettings):
     r2_bucket: str = ""
     r2_endpoint: str = ""
     r2_prefix: str = "tasknest"
+    # Writing help (Claude API). Off unless ANTHROPIC_API_KEY is set. The key stays on the server.
+    anthropic_api_key: str = ""
+    writing_model: str = "claude-opus-5-6"
+    writing_daily_limit: int = 20  # successful drafts per user per day (UTC)
     frontend_url: str = "http://localhost:5173"
     bcrypt_rounds: int = 12
     # Optional SMTP for password-reset emails (Python's built-in smtplib; no extra dependency).
@@ -91,6 +95,10 @@ class Settings(BaseSettings):
     @property
     def blob_connected(self) -> bool:
         return bool(self.blob_store_id.strip() or self.blob_read_write_token.strip())
+
+    @property
+    def writing_enabled(self) -> bool:
+        return bool(self.anthropic_api_key.strip())
 
     @property
     def upload_path(self) -> Path:

@@ -30,6 +30,8 @@ import { canChangeGuide, canRequestReview, canScheduleReview } from '../../utils
 import { projectGuideId } from '../../utils/guides';
 import { ChangeGuideModal } from '../../components/projects/ChangeGuideModal';
 import { byStage } from '../../utils/reviews';
+import { ProgressSummaryModal } from '../../components/ai/ProgressSummaryModal';
+import { useAi } from '../../context/AiContext';
 
 export default function ProjectDetails() {
   const { projectId } = useParams();
@@ -44,6 +46,9 @@ export default function ProjectDetails() {
   const [confirmComplete, setConfirmComplete] = useState(false);
   const [guideModal, setGuideModal] = useState(false);
   const closeGuideModal = useCallback(() => setGuideModal(false), []);
+  const { writingEnabled } = useAi();
+  const [summaryOpen, setSummaryOpen] = useState(false);
+  const closeSummary = useCallback(() => setSummaryOpen(false), []);
   const [deleteTask, deletingTask] = useAsyncAction(actions.deleteTask, 'Task deleted');
   const [deleteProject, deletingProject] = useAsyncAction(actions.deleteProject, 'Project deleted');
   const [updateProject] = useAsyncAction(actions.updateProject, 'Project marked as completed');
@@ -58,6 +63,7 @@ export default function ProjectDetails() {
 
   const team = teamsById[project.teamId];
   const isLeader = team?.leaderId === user.id;
+  const maySummarize = writingEnabled && (isLeader || ['faculty', 'panel', 'coordinator'].includes(user.role));
   const stats = taskStats(ptasks, allTasks);
   const health = projectHealth(project, stats);
   const memberIds = team?.members.map((m) => m.userId) || [];
@@ -97,6 +103,7 @@ export default function ProjectDetails() {
         crumbs={[{ label: { faculty: 'Project Monitoring', coordinator: 'All Projects', panel: 'Assigned Projects' }[user.role] || 'Projects', to: `${base}/projects` }, { label: project.title }]}
         actions={(
           <>
+            {maySummarize && <button type="button" className="btn btn-outline-primary" onClick={() => setSummaryOpen(true)} data-testid="summary-btn"><i className="bi bi-stars" /> Progress summary</button>}
             {user.role === 'panel' && <Link to={`${base}/suggestions?project=${project.id}`} className="btn btn-primary"><i className="bi bi-chat-square-quote" /> Send suggestion</Link>}
             {mayChangeGuide && user.role === 'coordinator' && <button type="button" className="btn btn-outline-primary" onClick={() => setGuideModal(true)}><i className="bi bi-person-badge" /> Change guide</button>}
             {user.role === 'faculty' && <Link to={`${base}/final-summary/${project.id}`} className="btn btn-outline-primary"><i className="bi bi-file-earmark-text" /> Final summary</Link>}
@@ -240,6 +247,7 @@ export default function ProjectDetails() {
         tone="primary"
       />
       {guideModal && <ChangeGuideModal project={project} team={team} onClose={closeGuideModal} />}
+      {summaryOpen && <ProgressSummaryModal open onClose={closeSummary} project={project} />}
     </>
   );
 }

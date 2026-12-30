@@ -4,7 +4,7 @@ import { useAuth } from '../hooks/useAuth';
 import { aiService } from '../services/aiService';
 import { isApiEnabled } from '../services/api';
 
-const EMPTY = { enabled: false, status: null, taskRisk: {}, projectRisk: {} };
+const EMPTY = { enabled: false, writingEnabled: false, status: null, taskRisk: {}, projectRisk: {} };
 const AiContext = createContext(EMPTY);
 
 /**
@@ -26,7 +26,7 @@ export function AiProvider({ children }) {
       aiService.projectRisk().catch(() => null),
     ]).then(([status, taskRisk, projectRisk]) => {
       if (!alive) return;
-      setState({ enabled: Boolean(status?.models?.taskDelay || status?.models?.projectRisk), status, taskRisk: byId(taskRisk, 'taskId'), projectRisk: byId(projectRisk, 'projectId') });
+      setState({ enabled: Boolean(status?.models?.taskDelay || status?.models?.projectRisk), writingEnabled: Boolean(status?.writing?.enabled), status, taskRisk: byId(taskRisk, 'taskId'), projectRisk: byId(projectRisk, 'projectId') });
     });
     return () => { alive = false; };
   }, [user, tasks, projects, reviews]);

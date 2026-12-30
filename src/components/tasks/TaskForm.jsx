@@ -6,6 +6,7 @@ import { daysFromNow, uid } from '../../utils/helpers';
 import { Field } from '../common/Field';
 import { StatusBadge } from '../common/Badges';
 import { AssigneeSuggestions } from '../ai/AssigneeSuggestions';
+import { AiWriteButton } from '../ai/AiWriteButton';
 
 const SETTABLE_STATUSES = ['To Do', 'In Progress', 'Completed', 'Blocked'];
 
@@ -80,6 +81,9 @@ export function TaskForm({ initial, projects, onSubmit, onCancel, submitLabel = 
           </div>
           <div className="col-12">
             <Field label="Description" htmlFor="tf-description" optional className="">
+              <div className="d-flex justify-content-end mb-2">
+                <AiWriteButton label={v.description.trim() ? 'Improve with AI' : 'Draft with AI'} disabled={!project || v.title.trim().length < 3} request={() => ({ kind: 'task_description', projectId: v.projectId, title: v.title, text: v.description })} onDraft={(text) => set('description', text.slice(0, 1500))} />
+              </div>
               <textarea id="tf-description" className="form-control" rows={3} value={v.description} onChange={(e) => set('description', e.target.value)} placeholder="Acceptance criteria, links and notes" maxLength={1500} />
             </Field>
           </div>

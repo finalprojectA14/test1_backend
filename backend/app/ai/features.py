@@ -104,7 +104,7 @@ def task_features(task: dict, ctx: Context, as_of: datetime, assignee_id: str | 
     skills = (ctx.users.get(who) or {}).get("skills", []) if who else []
     features = {
         "planned_days_log": math.log1p(planned),
-        "priority_high": 1.0 if task.get("priority") == "High" else 0.0,
+        "priority_high": 1.0 if task.get("priority") in ("High", "Critical") else 0.0,
         "priority_low": 1.0 if task.get("priority") == "Low" else 0.0,
         "subtasks": float(min(task.get("n_subtasks") or 0, 10)),
         "dependencies": float(min(len(deps), 6)),

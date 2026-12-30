@@ -79,7 +79,7 @@ def explain_task(facts: dict, *, show_track_record: bool):
         if name == "planned_days_log":
             return f"Only {_plural(f['planned_days'], 'day')} planned" if f["planned_days"] <= 5 else f"Long task ({f['planned_days']} days planned)"
         if name == "priority_high":
-            return "High priority" if f["priority"] == "High" else None
+            return f"{f['priority']} priority" if f["priority"] in ("High", "Critical") else None
         if name == "priority_low":
             return "Low priority (often left for later)" if f["priority"] == "Low" else None
         if name == "subtasks":

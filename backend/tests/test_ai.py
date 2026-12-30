@@ -194,6 +194,7 @@ def test_assignee_suggestions(client, as_user):
     for who in ("student", "faculty", "other_leader"):
         assert client.post("/api/ai/assignee-suggestions", json=body, headers=as_user(who)).status_code in (403, 404), who
     assert client.post("/api/ai/assignee-suggestions", json={**body, "priority": "Urgent"}, headers=as_user("leader")).status_code == 422
+    assert client.post("/api/ai/assignee-suggestions", json={**body, "priority": "Critical"}, headers=as_user("leader")).status_code == 200
 
 
 def test_untrained_model_gives_clear_503(client, as_user, monkeypatch):
