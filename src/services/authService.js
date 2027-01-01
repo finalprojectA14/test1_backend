@@ -156,6 +156,61 @@ export const authService = {
     });
   },
 
+  /** Coordinator: before removing someone – blockers ({kind, message, teamId?, members?}), the phrase, open tasks. */
+  removeCheck(userId) {
+    return request({
+      api: () => api.get(`/users/${userId}/remove-check`),
+      mock: () => {
+        const user = mockDb.find('users', userId);
+        const blockers = [];
+        mockDb.where('teams', (t) => t.leaderId === userId).forEach((t) => {
+          const members = t.members.map((m) => m.userId).filter((id) => id !== userId);
+          if (members.length) blockers.push({ kind: 'lead', teamId: t.id, name: t.name, members, message: `Leads ${t.name}: choose a new leader below.` });
+          else if (mockDb.where('projects', (p) => p.teamId === t.id).length) blockers.push({ kind: 'sole', teamId: t.id, name: t.name, message: `Is the only member of ${t.name}, which has projects. Delete or move its projects first.` });
+        });
+        mockDb.where('teams', (t) => t.facultyId === userId).forEach((t) => blockers.push({ kind: 'guide', teamId: t.id, name: t.name, message: `Is the default guide of ${t.name}: assign another guide in Teams & Panels first.` }));
+        mockDb.where('projects', (p) => p.guideId === userId).forEach((p) => blockers.push({ kind: 'guide', projectId: p.id, name: p.title, message: `Guides the project “${p.title}”: change its guide on the project page first.` }));
+        const openTasks = mockDb.where('tasks', (t) => t.assigneeId === userId && t.status !== 'Completed').length;
+        return { blockers, phrase: `delete ${user.email.trim().toLowerCase()}`, openTasks };
+      },
+    });
+  },
+
+  /** Coordinator: permanently delete someone else's account. newLeaders: { teamId: userId } for teams they lead. */
+  removeAccount(userId, { password, confirmation, newLeaders = {} }, actorId) {
+    return request({
+      api: () => api.post(`/users/${userId}/remove`, { password, confirmation, newLeaders }),
+      mock: async () => {
+        const me = mockDb.find('users', actorId);
+        if (userId === actorId) throw new ServiceError('To delete your own account, use Profile → Password → Delete account.', 400);
+        if (me.password !== password) throw new ServiceError('Your password is incorrect.', 400);
+        const { blockers, phrase } = await this.removeCheck(userId);
+        if (confirmation.trim().toLowerCase().split(/\s+/).join(' ') !== phrase) throw new ServiceError(`Type “${phrase}” exactly to confirm.`, 422);
+        const left = blockers.filter((b) => b.kind !== 'lead' || !newLeaders[b.teamId]);
+        if (left.length) throw new ServiceError(left.map((b) => b.message).join(' '), 409);
+        Object.entries(newLeaders).forEach(([teamId, newId]) => {
+          mockDb.mutate('teams', teamId, (t) => {
+            const old = t.members.find((m) => m.userId === userId);
+            const next = t.members.find((m) => m.userId === newId);
+            if (old && next) old.role = next.role;
+            if (next) next.role = 'Team Leader';
+            t.leaderId = newId;
+          });
+          mockDb.update('users', newId, { role: 'leader' });
+        });
+        mockDb.where('teams', (t) => t.leaderId === userId).forEach((t) => mockDb.remove('teams', t.id)); // empty teams
+        mockDb.where('teams', (t) => t.members.some((m) => m.userId === userId) || (t.panelIds || []).includes(userId)).forEach((t) => mockDb.mutate('teams', t.id, (x) => {
+          x.members = x.members.filter((m) => m.userId !== userId);
+          if (x.panelIds) x.panelIds = x.panelIds.filter((id) => id !== userId);
+        }));
+        mockDb.where('tasks', (t) => t.assigneeId === userId).forEach((t) => mockDb.update('tasks', t.id, { assigneeId: null }));
+        mockDb.removeWhere('notifications', (n) => n.userId === userId);
+        mockDb.remove('users', userId);
+        return { ok: true };
+      },
+    });
+  },
+
   /** Permanently delete one's own account (password + the typed phrase). Cannot be undone. */
   deleteAccount(userId, password, confirmation) {
     return request({

@@ -87,3 +87,80 @@ def test_panel_member_can_delete(client, as_user):
     phrase = client.get(f"/api/users/{me['id']}/delete-check", headers=panel).json()["phrase"]
     assert client.post(f"/api/users/{me['id']}/delete", json={"password": "demo123", "confirmation": phrase}, headers=panel).status_code == 200
     assert client.get("/api/reviews", headers=as_user("coordinator@tasknest.edu")).status_code == 200
+
+
+# ---------------------------------------------------------------- coordinator removes someone else
+
+def _remove(client, coord, target_id, phrase, **extra):
+    return client.post(f"/api/users/{target_id}/remove", json={"password": "demo123", "confirmation": phrase, **extra}, headers=coord)
+
+
+def test_coordinator_removes_a_student_and_others_cannot(client, as_user):
+    coord = as_user("coordinator@tasknest.edu")
+    target = _me(client, as_user("student"))
+    check = client.get(f"/api/users/{target['id']}/remove-check", headers=coord).json()
+    assert check["blockers"] == [] and check["phrase"] == f"delete {target['email']}" and check["openTasks"] >= 0
+    for who in ("leader", "faculty", "priya"):
+        assert client.get(f"/api/users/{target['id']}/remove-check", headers=as_user(who)).status_code == 403
+        assert _remove(client, as_user(who), target["id"], check["phrase"]).status_code == 403
+    assert client.post(f"/api/users/{target['id']}/remove", json={"password": "wrong1", "confirmation": check["phrase"]}, headers=coord).status_code == 400
+    assert _remove(client, coord, target["id"], "delete someone").status_code == 422
+    me = _me(client, coord)
+    assert _remove(client, coord, me["id"], f"delete {me['email']}").status_code == 400  # not yourself, use Profile
+
+    assert _remove(client, coord, target["id"], check["phrase"]).status_code == 200
+    with SessionLocal() as db:
+        assert db.get(User, target["id"]) is None
+    assert client.post("/api/auth/login", json={"email": target["email"], "password": "demo123"}).status_code == 401
+    assert _remove(client, coord, target["id"], check["phrase"]).status_code == 404
+
+
+def test_coordinator_picks_new_leader_when_removing_a_leader(client, as_user):
+    coord = as_user("coordinator@tasknest.edu")
+    target = _me(client, as_user("leader"))
+    check = client.get(f"/api/users/{target['id']}/remove-check", headers=coord).json()
+    lead = [b for b in check["blockers"] if b["kind"] == "lead"]
+    assert lead and lead[0]["members"]
+    team_id, new_id = lead[0]["teamId"], lead[0]["members"][0]
+    assert _remove(client, coord, target["id"], check["phrase"]).status_code == 409  # no new leader chosen
+    assert _remove(client, coord, target["id"], check["phrase"], newLeaders={team_id: "nobody"}).status_code == 404
+    with SessionLocal() as db:
+        assert db.get(User, target["id"]) is not None  # a failed attempt changes nothing
+        assert db.get(Team, team_id).leader_id == target["id"]
+
+    assert _remove(client, coord, target["id"], check["phrase"], newLeaders={team_id: new_id}).status_code == 200
+    with SessionLocal() as db:
+        team = db.get(Team, team_id)
+        assert team.leader_id == new_id and db.get(User, new_id).role == "leader"
+        assert db.get(User, target["id"]) is None
+        assert db.scalar(select(func.count()).select_from(Notification).where(Notification.user_id == new_id, Notification.title == "You are now the team leader")) == 1
+
+
+def test_coordinator_must_replace_a_guide_first(client, as_user):
+    coord = as_user("coordinator@tasknest.edu")
+    target = _me(client, as_user("faculty"))
+    check = client.get(f"/api/users/{target['id']}/remove-check", headers=coord).json()
+    assert check["blockers"] and all(b["kind"] == "guide" for b in check["blockers"])
+    assert _remove(client, coord, target["id"], check["phrase"]).status_code == 409
+
+    # Replace the guide everywhere, then removal works.
+    other = _me(client, as_user("other_faculty"))
+    for b in check["blockers"]:
+        if "projectId" in b:
+            assert client.put(f"/api/projects/{b['projectId']}/guide", json={"guideId": other["id"]}, headers=coord).status_code == 200
+        else:
+            team = client.get(f"/api/teams/{b['teamId']}", headers=coord).json()
+            r = client.put(f"/api/teams/{b['teamId']}/staff", json={"facultyId": other["id"], "panelIds": [p for p in team["panelIds"] if p != target["id"]]}, headers=coord)
+            assert r.status_code == 200, r.text
+    assert client.get(f"/api/users/{target['id']}/remove-check", headers=coord).json()["blockers"] == []
+    assert _remove(client, coord, target["id"], check["phrase"]).status_code == 200
+
+
+def test_coordinator_can_hand_over_leadership_directly(client, as_user):
+    coord = as_user("coordinator@tasknest.edu")
+    leader = _me(client, as_user("leader"))
+    with SessionLocal() as db:
+        team = db.scalar(select(Team).where(Team.leader_id == leader["id"]))
+        team_id, new_id = team.id, next(m.user_id for m in team.members if m.user_id != leader["id"])
+    assert client.post(f"/api/teams/{team_id}/leader", json={"userId": new_id}, headers=as_user("faculty")).status_code in (403, 404)
+    assert client.post(f"/api/teams/{team_id}/leader", json={"userId": new_id}, headers=coord).json()["leaderId"] == new_id

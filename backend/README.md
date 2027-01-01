@@ -322,3 +322,9 @@ The user row is removed; their notifications, reset links, memberships and AI us
 (tasks, comments, reviews, evidence) stays with the project without their name. Refused until a team leader hands
 the team over (`POST /teams/:id/leader`, Team page → Make leader), a guide is replaced by the coordinator, or
 another coordinator exists.
+
+The coordinator can also remove other people's accounts from People (`GET /users/:id/remove-check`,
+`POST /users/:id/remove`): it needs the coordinator's own password and the typed phrase `delete <their email>`.
+For each team the person leads, the coordinator picks the member who takes over (`newLeaders`); guides must be
+replaced first (Teams & Panels, or the project page). The coordinator can also hand over a team directly
+(`POST /teams/:id/leader`). Their own account is deleted from Profile instead.

@@ -141,7 +141,7 @@ function AssignStaffModal({ team, onClose }) {
             </div>
           ))}
         </div>
-        {!pool.length && <p className="small tn-faint">No panel accounts yet. Add them under Guides & Panel.</p>}
+        {!pool.length && <p className="small tn-faint">No panel accounts yet. Add them under People.</p>}
       </form>
     </Modal>
   );

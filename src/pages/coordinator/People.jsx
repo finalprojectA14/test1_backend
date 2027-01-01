@@ -1,5 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useData } from '../../hooks/useData';
+import { useAuth } from '../../hooks/useAuth';
+import { RemoveAccountModal } from '../../components/common/RemoveAccountModal';
 import { useAsyncAction } from '../../hooks/useAsyncAction';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Card } from '../../components/common/Card';
@@ -12,42 +14,58 @@ import { isEmail } from '../../utils/validation';
 import { TempPasswordField } from '../../components/common/TempPasswordField';
 import { makeTempPassword, isValidTempPassword } from '../../utils/tempPassword';
 
-/** Coordinator: faculty guides and review panel members (/coordinator/people). */
+/** Coordinator: everyone's accounts – panel members, faculty guides, students and coordinators (/coordinator/people). */
 export default function People() {
   const { users, teams, projects, teamsById } = useData();
+  const { user: me } = useAuth();
   const [role, setRole] = useState('panel');
   const [adding, setAdding] = useState(false);
   const [resetting, setResetting] = useState(null);
+  const [removing, setRemoving] = useState(null);
   const close = useCallback(() => setAdding(false), []);
-  const list = users.filter((u) => u.role === role);
-  // Guides: the projects they guide. Panel members: the teams whose panel they sit on.
-  const assignedTo = (u) => (role === 'faculty'
-    ? projects.filter((p) => projectGuideId(p, teamsById[p.teamId]) === u.id).map((p) => p.title)
-    : teams.filter((t) => (t.panelIds || []).includes(u.id)).map((t) => t.name));
+  const inGroup = (u, r) => (r === 'student' ? u.role === 'student' || u.role === 'leader' : u.role === r);
+  const list = users.filter((u) => inGroup(u, role));
+  const isStaff = role === 'faculty' || role === 'panel';
+  const column = { faculty: 'Guides projects', panel: 'On panel for', student: 'Team', coordinator: 'Role' }[role];
+  // Guides: the projects they guide. Panel members: the teams whose panel they sit on. Students: their teams.
+  const assignedTo = (u) => {
+    if (role === 'faculty') return projects.filter((p) => projectGuideId(p, teamsById[p.teamId]) === u.id).map((p) => p.title);
+    if (role === 'panel') return teams.filter((t) => (t.panelIds || []).includes(u.id)).map((t) => t.name);
+    if (role === 'student') return teams.filter((t) => t.members.some((m) => m.userId === u.id)).map((t) => (t.leaderId === u.id ? `${t.name} (leader)` : t.name));
+    return ['Coordinator'];
+  };
+  const empty = { faculty: 'No projects', panel: 'No teams', student: 'No team', coordinator: '' }[role];
 
   return (
     <>
-      <PageHeader title="Guides & Panel" description="Faculty guides and the review panel members you can assign to teams." actions={<button type="button" className="btn btn-primary" onClick={() => setAdding(true)}><i className="bi bi-person-plus" /> Add account</button>} />
+      <PageHeader title="People" description="Everyone's accounts: panel members, faculty guides, students and coordinators." actions={<button type="button" className="btn btn-primary" onClick={() => setAdding(true)}><i className="bi bi-person-plus" /> Add account</button>} />
       <div className="mb-3">
         <Segmented label="Show" value={role} onChange={setRole} options={[
           { value: 'panel', label: 'Panel members', count: users.filter((u) => u.role === 'panel').length },
           { value: 'faculty', label: 'Faculty guides', count: users.filter((u) => u.role === 'faculty').length },
+          { value: 'student', label: 'Students', count: users.filter((u) => inGroup(u, 'student')).length },
+          { value: 'coordinator', label: 'Coordinators', count: users.filter((u) => u.role === 'coordinator').length },
         ]} />
       </div>
       <Card flush>
         <div className="table-responsive">
           <table className="table tn-table tn-table-stack mb-0">
-            <thead><tr><th>Name</th><th>Email</th><th>Department</th><th>{role === 'faculty' ? 'Guides projects' : 'On panel for'}</th><th className="text-end"><span className="visually-hidden">Actions</span></th></tr></thead>
+            <thead><tr><th>Name</th><th>Email</th><th>Department</th><th>{column}</th><th className="text-end"><span className="visually-hidden">Actions</span></th></tr></thead>
             <tbody>
               {list.map((u) => {
                 const ts = assignedTo(u);
                 return (
                   <tr key={u.id}>
-                    <td data-label="Name"><Person user={u} meta={u.designation} /></td>
+                    <td data-label="Name"><Person user={u} meta={u.designation || u.rollNo} /></td>
                     <td data-label="Email" className="small">{u.email}</td>
                     <td data-label="Department" className="small">{u.department || '—'}</td>
-                    <td data-label={role === 'faculty' ? 'Guides projects' : 'On panel for'} className="small">{ts.length ? ts.join(', ') : <span className="tn-faint">{role === 'faculty' ? 'No projects' : 'No teams'}</span>}</td>
-                    <td className="text-end"><button type="button" className="btn btn-light btn-sm" onClick={() => setResetting(u)} aria-label={`Reset password for ${u.name}`}><i className="bi bi-key" /> Reset password</button></td>
+                    <td data-label={column} className="small">{ts.length ? ts.join(', ') : <span className="tn-faint">{empty}</span>}</td>
+                    <td className="text-end text-nowrap">
+                      {isStaff && <button type="button" className="btn btn-light btn-sm" onClick={() => setResetting(u)} aria-label={`Reset password for ${u.name}`}><i className="bi bi-key" /> Reset password</button>}
+                      {u.id === me.id
+                        ? <span className="small tn-faint">You</span>
+                        : <button type="button" className="btn btn-ghost btn-sm text-danger ms-1" onClick={() => setRemoving(u)} aria-label={`Remove ${u.name}`} data-testid={`remove-${u.id}`}><i className="bi bi-person-x" /> Remove</button>}
+                    </td>
                   </tr>
                 );
               })}
@@ -58,6 +76,7 @@ export default function People() {
       </Card>
       {adding && <AddStaffModal onClose={close} defaultRole={role} />}
       {resetting && <ResetPasswordModal user={resetting} onClose={() => setResetting(null)} />}
+      {removing && <RemoveAccountModal user={removing} onClose={() => setRemoving(null)} />}
     </>
   );
 }

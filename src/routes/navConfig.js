@@ -72,7 +72,7 @@ export const NAV = {
       { to: 'projects', label: 'All Projects', icon: 'bi-folder2-open' },
       { to: 'reviews', label: 'Project Reviews', icon: 'bi-clipboard-check', badge: 'upcomingReviews' },
       { to: 'suggestions', label: 'Panel Suggestions', icon: 'bi-chat-square-quote' },
-      { to: 'people', label: 'Guides & Panel', icon: 'bi-person-badge' },
+      { to: 'people', label: 'People', icon: 'bi-person-badge' },
     ] },
     { group: 'Account', items: [
       { to: 'activity', label: 'Activity History', icon: 'bi-clock-history' },

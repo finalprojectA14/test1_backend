@@ -5,10 +5,11 @@ from app.api.deps import DB, CoordinatorUser, CurrentUser
 from app.core.errors import AppError
 from app.core.security import hash_password, verify_password
 from app.db.base import utcnow
-from app.models import User
+from app.models import Task, Team, User
 from app.schemas.common import OkResponse
 from app.schemas.user import (
     AccountDelete,
+    AccountRemove,
     PasswordChange,
     StaffCreate,
     StaffPasswordReset,
@@ -119,6 +120,48 @@ def delete_account(user_id: str, body: AccountDelete, db: DB, user: CurrentUser)
     accounts.delete_account(db, user)
     db.commit()
     return OkResponse(message="Your account has been deleted.")
+
+
+def _removable(db, user_id: str, coordinator: User) -> User:
+    if user_id == coordinator.id:
+        raise AppError("To delete your own account, use Profile → Password → Delete account.", 400)
+    target = db.get(User, user_id)
+    if not target:
+        raise AppError("User not found.", 404)
+    return target
+
+
+@router.get("/{user_id}/remove-check")
+def remove_check(user_id: str, db: DB, user: CoordinatorUser):
+    """Coordinator: before removing someone, what must be handed over, and the exact phrase to type."""
+    target = _removable(db, user_id, user)
+    return {
+        "blockers": accounts.blocker_details(db, target, by_coordinator=True),
+        "phrase": accounts.confirmation_phrase(target),
+        "openTasks": db.scalar(select(func.count()).select_from(Task).where(Task.assignee_id == target.id, Task.status != "Completed")) or 0,
+    }
+
+
+@router.post("/{user_id}/remove", response_model=OkResponse)
+def remove_account(user_id: str, body: AccountRemove, db: DB, user: CoordinatorUser):
+    """Coordinator: permanently delete someone else's account. Needs the coordinator's password, the typed phrase
+    "delete <their email>", and a new leader for each team they lead."""
+    target = _removable(db, user_id, user)
+    if not verify_password(body.password, user.password_hash):
+        raise AppError("Your password is incorrect.", 400)
+    if " ".join(body.confirmation.lower().split()) != accounts.confirmation_phrase(target):
+        raise AppError(f"Type “{accounts.confirmation_phrase(target)}” exactly to confirm.", 422)
+    for team_id, new_id in body.new_leaders.items():
+        team = db.get(Team, team_id)
+        if not team or team.leader_id != target.id:
+            raise AppError("That team isn't led by this person.", 422)
+        new_leader = accounts.hand_over(db, team, target, new_id)
+        notify(db, user_id=new_leader.id, title="You are now the team leader",
+               message=f"The coordinator made you the leader of {team.name}. Sign out and back in to see the leader tools.", link="dashboard")
+    name = target.name
+    accounts.delete_account(db, target)
+    db.commit()
+    return OkResponse(message=f"{name}'s account has been deleted.")
 
 
 @router.post("/{user_id}/password", response_model=OkResponse)

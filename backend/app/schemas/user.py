@@ -31,6 +31,13 @@ class AccountDelete(CamelModel):
     confirmation: str = Field(max_length=200)
 
 
+class AccountRemove(AccountDelete):
+    """Coordinator removing someone: the coordinator's own password, "delete <their email>", and for each team
+    they lead, the member who takes over (team id → user id)."""
+
+    new_leaders: dict[str, str] = Field(default_factory=dict, max_length=20)
+
+
 class TrainingConsentIn(CamelModel):
     consent: bool
 
