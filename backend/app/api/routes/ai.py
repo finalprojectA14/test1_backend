@@ -9,8 +9,8 @@ from fastapi import APIRouter
 from pydantic import Field
 from sqlalchemy import select
 
-from app.ai import service, writing
-from app.api.deps import DB, CurrentUser
+from app.ai import consent, service, writing
+from app.api.deps import DB, CoordinatorUser, CurrentUser
 from app.core.errors import AppError
 from app.models import Project, Review, Task, User
 from app.schemas.common import CamelModel, Priority
@@ -50,6 +50,12 @@ def project_risk(db: DB, user: CurrentUser):
     ids = access.visible_project_ids(db, user)
     projects = list(db.scalars(select(Project).where(Project.id.in_(ids)))) if ids else []
     return service.project_risks(db, projects)
+
+
+@router.get("/training-progress")
+def training_progress(db: DB, user: CoordinatorUser):
+    """Coordinator: how many students and teams agreed to training, and how much usable real data there is so far."""
+    return consent.progress(db)
 
 
 @router.post("/assignee-suggestions")

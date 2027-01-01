@@ -62,6 +62,18 @@ After training, commit the two JSON files and push. The next deployment uses the
 new server packages. The app shows which data a model was trained on (*"trained on sample data"* until real
 data is used).
 
+## Training during the semester
+
+Running projects already teach the **task delay** model: every finished task, and every open task past its
+deadline, has a known outcome. The **project risk** model needs projects marked Completed with final reviews.
+
+- A model whose sources don't have enough data is **left unchanged** and the other one is still trained.
+  So mid-semester `python -m ml.train --source db` retrains task delay on your real tasks alone and keeps the
+  current project risk file. If neither model has enough, nothing is written.
+- The coordinator dashboard's **Model training data** card shows how many students and teams have agreed
+  (counts only, never names) and how close each model is to enough real data.
+- After training, commit `backend/app/ai/models/*.json` and push to main; Vercel redeploys with the new models.
+
 ## Reading the report
 
 For each model the script prints:

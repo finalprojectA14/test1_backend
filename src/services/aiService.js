@@ -10,6 +10,8 @@ export const aiService = {
   status: () => call(() => api.get('/ai/status')),
   taskRisk: () => call(() => api.get('/ai/task-risk')),
   projectRisk: () => call(() => api.get('/ai/project-risk')),
+  /** Coordinator: consent counts (never names) and how much real training data there is so far. */
+  trainingProgress: () => call(() => api.get('/ai/training-progress')),
   assigneeSuggestions: (values) => call(() => api.post('/ai/assignee-suggestions', values)),
   /** Writing help (Claude): { kind, projectId?, reviewId?, title?, text? } → { text, truncated, remainingToday }. */
   write: (values) => call(() => api.post('/ai/write', values, { timeout: 90000 })),

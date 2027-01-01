@@ -47,3 +47,31 @@ def test_training_uses_only_fully_consenting_teams():
     assert set(kept["users"]) == {"u1", "u2"} and kept["reviews"] == [{"project_id": "p1"}]
     none, skipped = consenting_only(_records(), {}, members)
     assert none["projects"] == {} and none["tasks"] == [] and skipped == 3
+
+
+def test_coordinator_sees_consent_counts_only(client, as_user):
+    coord = as_user("coordinator@tasknest.edu")
+    assert client.get("/api/ai/training-progress", headers=as_user("leader")).status_code == 403
+    assert client.get("/api/ai/training-progress", headers=as_user("faculty")).status_code == 403
+    before = client.get("/api/ai/training-progress", headers=coord).json()
+    assert before["studentsAgreed"] == 0 and before["students"] > 0 and not any(t["ready"] for t in before["teams"])
+    assert before["taskDelay"]["tasks"] == 0 and before["taskDelay"]["need"] == {"tasks": 200, "late": 30, "projects": 20}
+    assert before["projectRisk"]["need"] == {"projects": 67, "poor": 10}  # 3 snapshots per completed project
+    assert all(set(t) == {"teamId", "name", "members", "agreed", "ready"} for t in before["teams"])  # counts, never who
+
+    team = next(t for t in before["teams"] if t["members"] > 1)
+    members = [m["userId"] for m in client.get(f"/api/teams/{team['teamId']}", headers=coord).json()["members"]]
+    from app.db.session import SessionLocal
+    from app.models import User
+    with SessionLocal() as db:
+        for uid in members[:-1]:
+            db.get(User, uid).training_consent = True
+        db.commit()
+    partial = next(t for t in client.get("/api/ai/training-progress", headers=coord).json()["teams"] if t["teamId"] == team["teamId"])
+    assert partial["agreed"] == len(members) - 1 and not partial["ready"]
+    with SessionLocal() as db:
+        db.get(User, members[-1]).training_consent = True
+        db.commit()
+    after = client.get("/api/ai/training-progress", headers=coord).json()
+    assert next(t for t in after["teams"] if t["teamId"] == team["teamId"])["ready"]
+    assert after["studentsAgreed"] == before["studentsAgreed"] + len(members)

@@ -311,3 +311,5 @@ Training, data sources and the past-projects template: see [`ml/README.md`](ml/R
 `PUT /users/:id/training-consent` (`{"consent": true|false}`, own account only) records a student's opt-in to
 having their finished project records used to retrain the prediction models. It is private (others always see
 `false`). `python -m ml.train --source db` uses only projects whose whole team opted in. Migration `0007`.
+`GET /ai/training-progress` (coordinator only) returns consent counts per team (never who agreed) and how much
+usable real training data there is for each model.

@@ -7,6 +7,10 @@ Examples (run from backend/, with requirements-ml.txt installed):
   python -m ml.train --source synthetic --source db     # both: real data topped up with synthetic
   python -m ml.train --dry-run                          # train and report, but don't overwrite the models
 
+A model whose sources don't have enough data yet is left unchanged and the other is still trained. Mid-semester,
+`--source db` therefore retrains task delay on real tasks alone while project risk (which needs finished projects)
+keeps its current file. If neither model has enough data, nothing is written and the command fails.
+
 Each model is tested on projects it never saw (20 % of projects held out), then refitted on all the data.
 """
 from __future__ import annotations
@@ -19,10 +23,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from app.ai import features as F
+from app.ai.consent import MIN_GROUPS, MIN_POSITIVES, MIN_ROWS
 from app.ai.model import MODEL_DIR, Model
 from ml import dataset as D
-
-MIN_ROWS, MIN_POSITIVES, MIN_GROUPS = 200, 30, 20
 
 
 def _fit(X, y, seed: int):
@@ -56,6 +59,10 @@ def _metrics(y_true, p, medium: float) -> dict:
     }
 
 
+class NotEnoughData(Exception):
+    pass
+
+
 def train_one(name: str, feature_names: list[str], rows: D.Rows, *, seed: int, data_kind: str, force: bool) -> dict:
     from sklearn.model_selection import GroupShuffleSplit
 
@@ -63,7 +70,7 @@ def train_one(name: str, feature_names: list[str], rows: D.Rows, *, seed: int, d
     print(f"\n== {name}: {len(rows.y)} rows, {positives} positive ({positives / max(1, len(rows.y)):.0%}), {groups} projects")
     print("   rows by source:", dict(Counter(rows.source)))
     if (len(rows.y) < MIN_ROWS or positives < MIN_POSITIVES or groups < MIN_GROUPS or positives == len(rows.y)) and not force:
-        raise SystemExit(
+        raise NotEnoughData(
             f"Not enough data to train {name} reliably (need at least {MIN_ROWS} rows, {MIN_POSITIVES} positive and "
             f"{MIN_GROUPS} projects). Collect more data, add --source synthetic, or pass --force."
         )
@@ -72,6 +79,8 @@ def train_one(name: str, feature_names: list[str], rows: D.Rows, *, seed: int, d
     X_tr, y_tr = [rows.X[i] for i in train_idx], [rows.y[i] for i in train_idx]
     X_te, y_te = [rows.X[i] for i in test_idx], [rows.y[i] for i in test_idx]
     rate = sum(rows.y) / len(rows.y)
+    kinds = set(rows.source) - {"synthetic"}
+    data_kind = "synthetic" if not kinds else "real" if "synthetic" not in rows.source else "mixed"  # this model's own rows
     thresholds = {"medium": round(min(0.45, max(0.2, rate * 1.2)), 3), "high": 0.6}
     held_out = _fit(X_tr, y_tr, seed)
     metrics = _metrics(y_te, [float(p) for p in held_out.predict_proba(X_te)[:, 1]], thresholds["medium"])
@@ -127,12 +136,22 @@ def main(argv: list[str] | None = None) -> None:
     real = [s for s in sources if s != "synthetic"]
     data_kind = "synthetic" if not real else "real" if "synthetic" not in sources else "mixed"
 
-    specs = []
-    if task_parts and any(p.y for p in task_parts):
-        specs.append(train_one("task_delay", F.TASK_FEATURES, D.merge(*task_parts), seed=args.seed, data_kind=data_kind, force=args.force))
-    else:
-        print("\n== task_delay: no task data in these sources – model left unchanged")
-    specs.append(train_one("project_risk", F.PROJECT_FEATURES, D.merge(*project_parts), seed=args.seed, data_kind=data_kind, force=args.force))
+    specs, skipped = [], []
+    parts = [("task_delay", F.TASK_FEATURES, task_parts), ("project_risk", F.PROJECT_FEATURES, project_parts)]
+    for name, feats, model_parts in parts:
+        if not model_parts or not any(p.y for p in model_parts):
+            print(f"\n== {name}: no data for it in these sources – model left unchanged")
+            skipped.append(name)
+            continue
+        try:
+            specs.append(train_one(name, feats, D.merge(*model_parts), seed=args.seed, data_kind=data_kind, force=args.force))
+        except NotEnoughData as e:
+            print(f"   {e}\n   -> {name} left unchanged.")
+            skipped.append(name)
+    if not specs:
+        raise SystemExit("Not enough data to train any model – nothing written. Collect more data, add --source synthetic, or pass --force.")
+    if skipped:
+        print(f"\nTrained: {', '.join(s['name'] for s in specs)}. Left unchanged: {', '.join(skipped)}.")
 
     if args.dry_run:
         print("\nDry run: model files not changed.")

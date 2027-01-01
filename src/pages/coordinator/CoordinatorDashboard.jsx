@@ -14,6 +14,7 @@ import { taskStats, projectHealth } from '../../utils/progress';
 import { REVIEW_STAGES } from '../../utils/constants';
 import { greeting } from '../../utils/greeting';
 import { ProjectRiskCard } from '../../components/ai/ProjectRiskCard';
+import { TrainingProgressCard } from '../../components/ai/TrainingProgressCard';
 
 export default function CoordinatorDashboard() {
   useDocumentTitle('Coordinator dashboard');
@@ -82,6 +83,7 @@ export default function CoordinatorDashboard() {
         </div>
         <div className="col-xl-5">
           <ProjectRiskCard />
+          <TrainingProgressCard />
           <Card title="Upcoming reviews" flush className="mb-4" actions={<Link to="/coordinator/reviews" className="btn btn-light btn-sm">View all</Link>}>
             <UpcomingReviews reviews={reviews} base="/coordinator" />
           </Card>

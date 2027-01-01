@@ -114,6 +114,19 @@ def test_training_pipeline(tmp_path, capsys):
         train.main(["--synthetic-projects", "3", "--dry-run"])
 
 
+def test_training_skips_a_model_without_enough_data(tmp_path, capsys):
+    """Mid-semester: plenty of finished tasks but few finished projects -> task delay retrains, project risk is kept."""
+    pytest.importorskip("sklearn")
+    from ml import train
+
+    (tmp_path / "project_risk.json").write_text("kept")
+    train.main(["--synthetic-projects", "25", "--out", str(tmp_path)])
+    out = capsys.readouterr().out
+    assert "Left unchanged: project_risk" in out
+    assert json.loads((tmp_path / "task_delay.json").read_text())["name"] == "task_delay"
+    assert (tmp_path / "project_risk.json").read_text() == "kept"
+
+
 def test_past_projects_spreadsheet(tmp_path):
     from ml import dataset as D
 
