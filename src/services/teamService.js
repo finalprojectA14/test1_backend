@@ -129,6 +129,32 @@ export const teamService = {
     });
   },
 
+  /** Team leader hands the team to another member (they swap team roles). */
+  transferLeadership(teamId, userId, actorId) {
+    return request({
+      api: () => api.post(`/teams/${teamId}/leader`, { userId }),
+      mock: () => {
+        const team = mockDb.find('teams', teamId);
+        if (team.leaderId !== actorId) throw new ServiceError('Only the team leader can do that.', 403);
+        const target = team.members.find((m) => m.userId === userId);
+        if (!target || userId === actorId) throw new ServiceError('Choose a current member of the team.', 404);
+        mockDb.mutate('teams', teamId, (t) => {
+          const mine = t.members.find((m) => m.userId === actorId);
+          const theirs = t.members.find((m) => m.userId === userId);
+          if (mine) mine.role = theirs.role;
+          theirs.role = 'Team Leader';
+          t.leaderId = userId;
+        });
+        mockDb.update('users', userId, { role: 'leader' });
+        if (!mockDb.where('teams', (t) => t.leaderId === actorId).length) mockDb.update('users', actorId, { role: 'student' });
+        const user = mockDb.find('users', userId);
+        mockDb.logActivity({ userId: actorId, projectId: activeProjectId(teamId), type: 'team', message: `made ${user.name} the leader of ${team.name}` });
+        mockDb.notify({ userId, title: 'You are now the team leader', message: `You lead ${team.name} now. Sign out and back in to see the leader tools.`, type: 'info', link: 'dashboard' });
+        return mockDb.find('teams', teamId);
+      },
+    });
+  },
+
   updateMemberRole(teamId, userId, role, actorId) {
     return request({
       api: () => api.patch(`/teams/${teamId}/members/${userId}`, { role }),

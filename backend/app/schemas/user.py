@@ -26,6 +26,11 @@ class UserPrivate(UserPublic):
     training_consent_at: UTCDateTime | None = None
 
 
+class AccountDelete(CamelModel):
+    password: str = Field(min_length=1, max_length=128)
+    confirmation: str = Field(max_length=200)
+
+
 class TrainingConsentIn(CamelModel):
     consent: bool
 

@@ -15,6 +15,7 @@ import { Avatar } from '../../components/common/Avatar';
 import { Field } from '../../components/common/Field';
 import { Tabs } from '../../components/common/Tabs';
 import { TrainingConsentCard } from '../../components/ai/TrainingConsentCard';
+import { DeleteAccountCard } from '../../components/common/DeleteAccountCard';
 
 export default function Profile() {
   const { user, updateUser } = useAuth();
@@ -143,6 +144,7 @@ export default function Profile() {
               </form>
             </Card>
           )}
+          {tab === 'security' && <DeleteAccountCard />}
         </div>
       </div>
     </>

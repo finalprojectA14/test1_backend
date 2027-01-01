@@ -8,6 +8,7 @@ from app.db.base import utcnow
 from app.models import User
 from app.schemas.common import OkResponse
 from app.schemas.user import (
+    AccountDelete,
     PasswordChange,
     StaffCreate,
     StaffPasswordReset,
@@ -15,6 +16,7 @@ from app.schemas.user import (
     UserPrivate,
     UserUpdate,
 )
+from app.services import accounts
 from app.services.events import log_activity, notify
 from app.services.serializers import user_out
 
@@ -95,6 +97,28 @@ def set_training_consent(user_id: str, body: TrainingConsentIn, db: DB, user: Cu
         user.training_consent_at = utcnow()
         db.commit()
     return user
+
+
+@router.get("/{user_id}/delete-check")
+def delete_check(user_id: str, db: DB, user: CurrentUser):
+    """Before deleting: what must be handed over first, and the exact phrase to type."""
+    if user_id != user.id:
+        raise AppError("You can only delete your own account.", 403)
+    return {"blockers": accounts.blockers(db, user), "phrase": accounts.confirmation_phrase(user)}
+
+
+@router.post("/{user_id}/delete", response_model=OkResponse)
+def delete_account(user_id: str, body: AccountDelete, db: DB, user: CurrentUser):
+    """Permanently delete one's own account. Needs the password and the typed phrase "delete <email>"."""
+    if user_id != user.id:
+        raise AppError("You can only delete your own account.", 403)
+    if not verify_password(body.password, user.password_hash):
+        raise AppError("Your password is incorrect.", 400)
+    if " ".join(body.confirmation.lower().split()) != accounts.confirmation_phrase(user):
+        raise AppError(f"Type “{accounts.confirmation_phrase(user)}” exactly to confirm.", 422)
+    accounts.delete_account(db, user)
+    db.commit()
+    return OkResponse(message="Your account has been deleted.")
 
 
 @router.post("/{user_id}/password", response_model=OkResponse)

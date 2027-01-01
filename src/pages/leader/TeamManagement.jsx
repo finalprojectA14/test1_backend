@@ -1,5 +1,8 @@
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useAuth } from '../../hooks/useAuth';
+import { useToast } from '../../hooks/useToast';
+import { authService } from '../../services/authService';
 import { projectGuideId } from '../../utils/guides';
 import { useData } from '../../hooks/useData';
 import { useScope } from '../../hooks/useScope';
@@ -17,12 +20,17 @@ import { memberMetrics } from '../../utils/progress';
 
 export default function TeamManagement() {
   const { usersById, actions, tasks: allTasks } = useData();
+  const { user, updateUser } = useAuth();
+  const toast = useToast();
+  const navigate = useNavigate();
   const { teams, projects, tasks } = useScope();
   const [params, setParams] = useSearchParams();
   const teamId = params.get('team') && teams.some((t) => t.id === params.get('team')) ? params.get('team') : teams[0]?.id;
   const team = teams.find((t) => t.id === teamId);
   const [teamModal, setTeamModal] = useState(null); // 'create' | 'edit'
   const [toRemove, setToRemove] = useState(null);
+  const [toLead, setToLead] = useState(null);
+  const [handingOver, setHandingOver] = useState(false);
   const [createTeam, creating] = useAsyncAction(actions.createTeam, (t) => `Team “${t.name}” created`);
   const [updateTeam, updating] = useAsyncAction(actions.updateTeam, 'Team saved');
   const [updateRole] = useAsyncAction(actions.updateMemberRole, (_r, _t, _u, role) => `Role changed to ${role}`);
@@ -96,6 +104,7 @@ export default function TeamManagement() {
                             <td data-label="Completion"><div style={{ minWidth: 120 }}><ProgressBar value={mm.completionRate} size="sm" showValue /></div></td>
                             <td data-label="Joined" className="small">{formatDate(m.joinedAt)}</td>
                             <td data-label="Actions" className="text-end">
+                              {!isLeader && team.leaderId === user.id && <button type="button" className="btn btn-ghost btn-sm" onClick={() => setToLead({ ...m, name: u?.name })}><i className="bi bi-star" /> Make leader</button>}
                               {!isLeader && <button type="button" className="btn btn-ghost btn-sm text-danger" onClick={() => setToRemove({ ...m, name: u?.name, open: mm.pending })}><i className="bi bi-person-dash" /> Remove</button>}
                             </td>
                           </tr>
@@ -120,6 +129,29 @@ export default function TeamManagement() {
         title={`Remove ${toRemove?.name}?`}
         message={toRemove?.open ? `${toRemove.name} still has ${toRemove.open} open tasks. They will stay assigned until you reassign them from the Task List.` : `${toRemove?.name} will lose access to ${team?.name}’s projects.`}
         confirmLabel="Remove member"
+      />
+      <ConfirmDialog
+        open={Boolean(toLead)}
+        onClose={() => setToLead(null)}
+        pending={handingOver}
+        tone="primary"
+        onConfirm={async () => {
+          setHandingOver(true);
+          try {
+            await actions.transferLeadership(team.id, toLead.userId);
+            updateUser(await authService.me(user.id));
+            toast.success(`${toLead.name} is now the team leader`);
+            setToLead(null);
+            navigate('/student/dashboard', { replace: true });
+          } catch (err) {
+            toast.error(err.message);
+          } finally {
+            setHandingOver(false);
+          }
+        }}
+        title={`Make ${toLead?.name} the team leader?`}
+        message={`${toLead?.name} will lead ${team?.name} and manage its tasks and members. You stay in the team as ${toLead?.role}, with a student account. Only the new leader can hand it back.`}
+        confirmLabel="Make leader"
       />
     </>
   );

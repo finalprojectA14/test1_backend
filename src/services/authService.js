@@ -126,6 +126,59 @@ export const authService = {
     });
   },
 
+  /** The signed-in account as stored now (e.g. after a role change). */
+  me(userId) {
+    return request({
+      api: () => api.get('/auth/me'),
+      mock: () => publicUser(mockDb.find('users', userId)),
+    });
+  },
+
+  /** Before deleting: what must be handed over first, and the exact phrase to type ("delete <email>"). */
+  deleteCheck(userId) {
+    return request({
+      api: () => api.get(`/users/${userId}/delete-check`),
+      mock: () => {
+        const user = mockDb.find('users', userId);
+        const blockers = [];
+        mockDb.where('teams', (t) => t.leaderId === userId).forEach((t) => blockers.push(
+          t.members.some((m) => m.userId !== userId)
+            ? `You lead ${t.name}. Make another member the team leader first (Team page → Make leader).`
+            : `You are the only member of ${t.name}. Ask the coordinator to close the team first.`,
+        ));
+        const guided = [...mockDb.where('teams', (t) => t.facultyId === userId).map((t) => t.name), ...mockDb.where('projects', (p) => p.guideId === userId).map((p) => p.title)];
+        if (guided.length) blockers.push(`You are the guide for ${[...new Set(guided)].join(', ')}. Ask the coordinator to assign another guide first.`);
+        if (user.role === 'coordinator' && !mockDb.where('users', (u) => u.role === 'coordinator' && u.id !== userId).length) {
+          blockers.push("You are the only coordinator. Create another coordinator account first, so TaskNest isn't left without one.");
+        }
+        return { blockers, phrase: `delete ${user.email.trim().toLowerCase()}` };
+      },
+    });
+  },
+
+  /** Permanently delete one's own account (password + the typed phrase). Cannot be undone. */
+  deleteAccount(userId, password, confirmation) {
+    return request({
+      api: () => api.post(`/users/${userId}/delete`, { password, confirmation }),
+      mock: async () => {
+        const user = mockDb.find('users', userId);
+        if (user.password !== password) throw new ServiceError('Your password is incorrect.', 400);
+        const phrase = `delete ${user.email.trim().toLowerCase()}`;
+        if (confirmation.trim().toLowerCase().split(/\s+/).join(' ') !== phrase) throw new ServiceError(`Type “${phrase}” exactly to confirm.`, 422);
+        const { blockers } = await this.deleteCheck(userId);
+        if (blockers.length) throw new ServiceError(blockers.join(' '), 409);
+        mockDb.where('teams', (t) => t.members.some((m) => m.userId === userId) || (t.panelIds || []).includes(userId)).forEach((t) => mockDb.mutate('teams', t.id, (x) => {
+          x.members = x.members.filter((m) => m.userId !== userId);
+          if (x.panelIds) x.panelIds = x.panelIds.filter((id) => id !== userId);
+        }));
+        mockDb.where('tasks', (t) => t.assigneeId === userId).forEach((t) => mockDb.update('tasks', t.id, { assigneeId: null }));
+        mockDb.removeWhere('notifications', (n) => n.userId === userId);
+        mockDb.remove('users', userId);
+        return { ok: true };
+      },
+    });
+  },
+
   /** Opt in to (or withdraw from) using one's finished project records to train the prediction models. */
   setTrainingConsent(userId, consent) {
     return request({

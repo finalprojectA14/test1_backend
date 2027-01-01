@@ -313,3 +313,12 @@ having their finished project records used to retrain the prediction models. It 
 `false`). `python -m ml.train --source db` uses only projects whose whole team opted in. Migration `0007`.
 `GET /ai/training-progress` (coordinator only) returns consent counts per team (never who agreed) and how much
 usable real training data there is for each model.
+
+### Deleting an account
+
+Anyone can permanently delete their own account under Profile → Password → Delete account. It needs their password
+and the typed phrase `delete <their email>` (`GET /users/:id/delete-check`, then `POST /users/:id/delete`).
+The user row is removed; their notifications, reset links, memberships and AI usage are deleted, and shared work
+(tasks, comments, reviews, evidence) stays with the project without their name. Refused until a team leader hands
+the team over (`POST /teams/:id/leader`, Team page → Make leader), a guide is replaced by the coordinator, or
+another coordinator exists.

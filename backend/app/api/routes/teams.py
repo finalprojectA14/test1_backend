@@ -5,7 +5,7 @@ from app.api.deps import DB, CoordinatorUser, CurrentUser, LeaderUser
 from app.core.errors import AppError
 from app.core.security import hash_password
 from app.models import Project, Team, TeamMember, TeamPanelMember, User
-from app.schemas.team import MemberAdd, MemberRoleUpdate, TeamCreate, TeamOut, TeamStaffUpdate, TeamUpdate
+from app.schemas.team import LeaderTransfer, MemberAdd, MemberRoleUpdate, TeamCreate, TeamOut, TeamStaffUpdate, TeamUpdate
 from app.services import access
 from app.services.events import active_project_id, log_activity, notify
 
@@ -154,6 +154,36 @@ def update_member_role(team_id: str, user_id: str, body: MemberRoleUpdate, db: D
     log_activity(db, user_id=user.id, project_id=active_project_id(db, team.id), type="team", message=f"changed {member.name}’s role to {role}")
     notify(db, user_id=user_id, title="Role updated", message=f"Your role in {team.name} is now {role}.")
     db.commit()
+    return team
+
+
+@router.post("/{team_id}/leader", response_model=TeamOut)
+def transfer_leadership(team_id: str, body: LeaderTransfer, db: DB, user: CurrentUser):
+    """Team leader: hand the team to another member. The old leader becomes a member (and a student account if they
+    no longer lead any team); the new leader gets the leader tools the next time they sign in."""
+    team = access.get_team_or_404(db, team_id)
+    access.ensure_view_team(db, user, team)
+    access.ensure_team_leader(user, team)
+    if body.user_id == user.id:
+        raise AppError("You are already the team leader.", 400)
+    new_link = next((m for m in team.members if m.user_id == body.user_id), None)
+    new_leader = db.get(User, body.user_id)
+    if not new_link or not new_leader or not new_leader.is_active:
+        raise AppError("Choose a current member of the team.", 404)
+    old_link = next((m for m in team.members if m.user_id == user.id), None)
+    team.leader_id = new_leader.id
+    if old_link:
+        old_link.role = new_link.role  # the old leader takes over the new leader's role in the team
+    new_link.role = "Team Leader"
+    new_leader.role = "leader"
+    db.flush()
+    if not db.scalar(select(Team.id).where(Team.leader_id == user.id).limit(1)):
+        user.role = "student"
+    log_activity(db, user_id=user.id, project_id=active_project_id(db, team.id), type="team", message=f"made {new_leader.name} the leader of {team.name}")
+    notify(db, user_id=new_leader.id, title="You are now the team leader",
+           message=f"You lead {team.name} now. Sign out and back in to see the leader tools.", link="dashboard")
+    db.commit()
+    db.refresh(team)
     return team
 
 

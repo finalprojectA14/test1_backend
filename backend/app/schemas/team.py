@@ -71,6 +71,10 @@ class MemberRoleUpdate(CamelModel):
     role: str = Field(min_length=2, max_length=60)
 
 
+class LeaderTransfer(CamelModel):
+    user_id: str = Field(min_length=1, max_length=40)
+
+
 class TeamStaffUpdate(CamelModel):
     """Coordinator: the team's default guide and review panel."""
 
